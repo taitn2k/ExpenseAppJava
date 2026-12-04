@@ -24,6 +24,31 @@
       "updatedAt": 1796226453078
     },
     {
+      "id": "feature:ci-apk-release",
+      "paths": [
+        "app/build.gradle.kts",
+        ".github/workflows/android.yml"
+      ],
+      "tests": [],
+      "title": "Versioned APK published as a GitHub Release from CI",
+      "updatedAt": 1796399005511
+    },
+    {
+      "id": "feature:connectivity-awareness",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/ExpenseApp.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/MainActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/OfflineBanner.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ConnectivityMonitor.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/BaseActivity.java",
+        "app/src/main/res/layout/view_offline_banner.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/LoginActivity.java"
+      ],
+      "tests": [],
+      "title": "Instant network change detection and offline banner",
+      "updatedAt": 1796399153632
+    },
+    {
       "id": "feature:finance-automation-and-insights",
       "paths": [
         "app/src/main/AndroidManifest.xml",
@@ -239,7 +264,7 @@
       ]
     }
   ],
-  "revision": 10,
+  "revision": 13,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

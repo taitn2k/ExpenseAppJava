@@ -39,6 +39,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     public void setContentView(int layoutResID) {
         super.setContentView(layoutResID);
         UiUtils.applySystemBarInsets(findViewById(android.R.id.content));
+        OfflineBanner.attach(this);
         wireBackButton();
     }
 
@@ -81,6 +82,39 @@ public abstract class BaseActivity extends AppCompatActivity {
         startActivity(new Intent(this, LoginActivity.class));
         finish();
         return true;
+    }
+
+    // ------------------------------------------------- Trạng thái mạng (Wi-Fi/4G)
+
+    private boolean connectivityKnown = false;
+
+    /** Mạng vừa có trở lại: đẩy ngay các thao tác đang chờ đồng bộ thay vì chờ người dùng chạm. */
+    private final ConnectivityMonitor.Listener connectivityListener = online -> {
+        if (!connectivityKnown) {
+            connectivityKnown = true;
+            return;
+        }
+        if (online) {
+            onNetworkRestored();
+        }
+    };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        connectivityKnown = false;
+        ConnectivityMonitor.of(this).addListener(connectivityListener);
+    }
+
+    @Override
+    protected void onStop() {
+        ConnectivityMonitor.of(this).removeListener(connectivityListener);
+        super.onStop();
+    }
+
+    /** Màn hình con ghi đè khi cần nạp lại dữ liệu sau khi mạng trở lại. */
+    protected void onNetworkRestored() {
+        syncManager.sync(null);
     }
 
     protected void toast(String message) {

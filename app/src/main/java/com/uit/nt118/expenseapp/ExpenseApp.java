@@ -14,6 +14,8 @@ public class ExpenseApp extends Application {
     public void onCreate() {
         super.onCreate();
         ApiClient.init(this);
+        // Theo dõi Wi-Fi/4G ngay khi hệ thống đổi trạng thái, không chờ người dùng chạm vào app
+        ConnectivityMonitor.init(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityStarted(Activity activity) {

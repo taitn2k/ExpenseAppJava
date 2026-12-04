@@ -27,6 +27,7 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
         UiUtils.applySystemBarInsets(findViewById(android.R.id.content), true);
+        OfflineBanner.attach(this);
 
         session = new SessionManager(this);
 

@@ -87,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         UiUtils.applySystemBarInsets(findViewById(android.R.id.content));
+        OfflineBanner.attach(this);
 
         session = new SessionManager(this);
         offline = new OfflineStore(this);
@@ -231,6 +232,38 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    // ------------------------------------------------- Trạng thái mạng (Wi-Fi/4G)
+
+    private boolean connectivityKnown = false;
+
+    /** Mạng đổi trạng thái: có mạng thì đồng bộ lại, mất mạng thì chuyển sang bộ nhớ đệm. */
+    private final ConnectivityMonitor.Listener connectivityListener = online -> {
+        if (!connectivityKnown) {
+            connectivityKnown = true;
+            return;
+        }
+        if (online) {
+            toast("Đã có mạng trở lại - đang đồng bộ dữ liệu");
+            syncThenLoad();
+        } else {
+            toast("Mất kết nối mạng - đang xem dữ liệu offline");
+            showCachedTransactions("Thiết bị vừa mất kết nối");
+        }
+    };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        connectivityKnown = false;
+        ConnectivityMonitor.of(this).addListener(connectivityListener);
+    }
+
+    @Override
+    protected void onStop() {
+        ConnectivityMonitor.of(this).removeListener(connectivityListener);
+        super.onStop();
     }
 
     @Override
