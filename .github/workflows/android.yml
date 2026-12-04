@@ -1,6 +1,7 @@
 # Tự động build APK mỗi khi push: vào tab Actions -> chọn lần chạy -> tải artifact "app-debug".
 # Mỗi lần chạy còn tạo một GitHub Release (tag v1.0.<số lần chạy>) kèm file APK: vào tab Releases là tải được,
 # link không hết hạn như artifact (chỉ giữ 30 ngày) — tiện khi đưa APK cho người khác cài thử.
+# Workflow cũng chạy unit test (app/src/test) trước khi build, để APK phát hành luôn là bản đã qua test.
 # Số phiên bản do app/build.gradle.kts lấy từ biến GITHUB_RUN_NUMBER, nên tag ở đây phải khớp: v1.0.<run_number>.
 # File này chỉ có tác dụng khi thư mục ExpenseAppJava được đẩy lên một repo GitHub riêng.
 name: Android APK
@@ -34,6 +35,12 @@ jobs:
 
       - name: Bật cache cho Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      # Test đặt trước bước build: test lỗi thì dừng, không phát hành APK cho lần chạy đó.
+      - name: Chạy unit test
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --console=plain
 
       - name: Build APK debug
         run: |

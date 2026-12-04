@@ -131,26 +131,40 @@ public class SyncManager {
         if (serverTime != null) {
             store.putMeta(META_LAST_SYNC, serverTime.toString().substring(0, 10));
         }
+        List<Map<String, Object>> transactions = transactionsFromResponse(body);
+        if (!transactions.isEmpty()) {
+            store.cacheTransactions(transactions);
+        }
+    }
+
+    /**
+     * Bóc danh sách giao dịch cần lưu đệm khỏi phản hồi đồng bộ. Hàm thuần Java (không đụng
+     * Android) nên test được trên máy tính — xem SyncManagerTest.
+     * Hai dạng server thật sự trả về:
+     *  - syncPush: { server_state: { changed: { transactions: [...] } } }
+     *  - syncPull: { changed: { transactions: [...] } }
+     * Ngoài ra chấp nhận dạng "changed" là mảng các nhóm thay đổi: lấy nhóm đầu tiên.
+     */
+    static List<Map<String, Object>> transactionsFromResponse(Map<String, Object> body) {
+        List<Map<String, Object>> transactions = new ArrayList<>();
+        if (body == null) {
+            return transactions;
+        }
         Object stateObj = body.get("server_state");
         Map<String, Object> state = stateObj instanceof Map ? castMap(stateObj) : body;
 
         List<Map<String, Object>> changed = new ArrayList<>();
         UiUtils.collectList(state, "changed", changed);
-        List<Map<String, Object>> transactions = new ArrayList<>();
         if (!changed.isEmpty()) {
-            Object transactionsObj = changed.get(0);
-            if (transactionsObj instanceof Map) {
-                UiUtils.collectList(castMap(transactionsObj), "transactions", transactions);
-            }
+            // collectList chỉ nhận phần tử là Map nên changed.get(0) chắc chắn là Map
+            UiUtils.collectList(changed.get(0), "transactions", transactions);
         }
         // syncPush trả server_state.changed.transactions; syncPull trả changed.transactions trực tiếp
         if (transactions.isEmpty()) {
             Map<String, Object> changedMap = state.get("changed") instanceof Map ? castMap(state.get("changed")) : state;
             UiUtils.collectList(changedMap, "transactions", transactions);
         }
-        if (!transactions.isEmpty()) {
-            store.cacheTransactions(transactions);
-        }
+        return transactions;
     }
 
     @SuppressWarnings("unchecked")

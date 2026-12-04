@@ -61,9 +61,11 @@
         "app/src/main/java/com/uit/nt118/expenseapp/DebtsActivity.java",
         "app/src/main/java/com/uit/nt118/expenseapp/UiUtils.java"
       ],
-      "tests": [],
+      "tests": [
+        "app/src/test/java/com/uit/nt118/expenseapp/UiUtilsTest.java"
+      ],
       "title": "Automation, insights and payoff tooling for Sổ Thu Chi",
-      "updatedAt": 1796293301286
+      "updatedAt": 1796400506840
     },
     {
       "id": "feature:module.github.workflows",
@@ -216,7 +218,9 @@
       ]
     },
     {
-      "dependsOn": [],
+      "dependsOn": [
+        "app.src.main.java.com.uit.nt118.expenseapp"
+      ],
       "id": "app.src.test.java.com.uit.nt118.expenseapp",
       "paths": [
         "app/src/test/java/com/uit/nt118/expenseapp"
@@ -264,7 +268,7 @@
       ]
     }
   ],
-  "revision": 13,
+  "revision": 15,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }
