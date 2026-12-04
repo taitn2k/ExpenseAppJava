@@ -9,5 +9,7 @@ public class ExpenseApp extends Application {
     public void onCreate() {
         super.onCreate();
         ApiClient.init(this);
+        // Đánh thức máy chủ Render ở luồng nền để lượt gọi đầu của người dùng không phải chờ cold start
+        ApiClient.warmUp();
     }
 }

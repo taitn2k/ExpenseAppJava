@@ -3,6 +3,18 @@
   "decisions": [],
   "features": [
     {
+      "id": "feature:api-cold-start",
+      "paths": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/ApiClient.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ApiService.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ExpenseApp.java"
+      ],
+      "tests": [],
+      "title": "App-side cold-start handling",
+      "updatedAt": 1796397473414
+    },
+    {
       "id": "feature:app-test-deps",
       "paths": [
         "app/build.gradle.kts"
@@ -200,7 +212,7 @@
       ]
     }
   ],
-  "revision": 6,
+  "revision": 7,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

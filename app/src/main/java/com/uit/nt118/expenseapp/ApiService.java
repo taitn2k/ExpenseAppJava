@@ -18,6 +18,10 @@ import retrofit2.http.QueryMap;
 /** Toàn bộ endpoint của backend "Sổ Thu Chi NT118" mà app Android dùng. */
 public interface ApiService {
 
+    /** Gọi /health để đánh thức service trên Render (gói Free ngủ sau ~15 phút không có request). */
+    @GET("health")
+    Call<Map<String, Object>> health();
+
     // ---------- Xác thực và tài khoản ----------
     @POST("api/auth/login")
     Call<Map<String, Object>> login(@Body Map<String, Object> body);

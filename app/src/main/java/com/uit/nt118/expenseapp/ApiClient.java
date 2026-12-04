@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -29,12 +31,64 @@ public class ApiClient {
     private static final Object REFRESH_LOCK = new Object();
 
     private static Retrofit retrofit = null;
-    private static Retrofit refreshRetrofit = null;
+    private static Retrofit plainRetrofit = null;
     private static SessionManager session = null;
 
     /** Gọi một lần trong Application (ExpenseApp) để tầng mạng biết phiên đăng nhập. */
     public static void init(Context context) {
         session = new SessionManager(context);
+    }
+
+    /**
+     * Đánh thức service trên Render ngay khi mở app: gọi /health ở luồng nền nên không chặn giao diện.
+     * Nhờ vậy tới lúc người dùng bấm đăng nhập thì máy chủ đã tỉnh, không còn cảm giác app bị treo.
+     */
+    public static void warmUp() {
+        new Thread(() -> {
+            try {
+                Response<Map<String, Object>> response = plainRetrofit().create(ApiService.class)
+                        .health()
+                        .execute();
+                Log.i(TAG, "Đánh thức máy chủ: HTTP " + response.code());
+            } catch (IOException e) {
+                Log.w(TAG, "Đánh thức máy chủ thất bại: " + e.getMessage());
+            }
+        }, "api-warm-up").start();
+    }
+
+    /**
+     * Timeout dùng chung cho mọi client. Gói Free của Render tắt service sau ~15 phút không có
+     * request nên lượt gọi đầu sau khi ngủ (cold start) có thể chờ gần một phút: nối 30 giây, đọc 60
+     * giây. Trước đây chỉ đọc 30 giây nên lượt đầu tiên dễ báo lỗi mạng oan.
+     */
+    private static OkHttpClient.Builder withTimeouts(OkHttpClient.Builder builder) {
+        return builder.connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Thử lại một lần cho request GET khi lần gọi đầu thất bại vì timeout / không nối được —
+     * đúng trường hợp máy chủ đang được đánh thức sau khi ngủ. Chỉ áp dụng cho GET (không có body,
+     * gọi lại vô hại); POST/PUT/DELETE giữ nguyên một lần gọi để không sinh dữ liệu trùng.
+     */
+    private static Interceptor coldStartRetry() {
+        return chain -> {
+            Request request = chain.request();
+            try {
+                return chain.proceed(request);
+            } catch (IOException first) {
+                if (!"GET".equals(request.method()) || !isColdStartFailure(first)) {
+                    throw first;
+                }
+                Log.w(TAG, "Cold start: gọi lại " + request.url().encodedPath() + " sau lỗi " + first.getMessage());
+                return chain.proceed(request);
+            }
+        };
+    }
+
+    private static boolean isColdStartFailure(IOException error) {
+        return error instanceof SocketTimeoutException || error instanceof ConnectException;
     }
 
     /**
@@ -103,11 +157,9 @@ public class ApiClient {
 
     public static Retrofit getClient() {
         if (retrofit == null) {
-            OkHttpClient client = new OkHttpClient.Builder()
-                    .addInterceptor(authInterceptor())
-                    .connectTimeout(15, TimeUnit.SECONDS)
-                    .readTimeout(30, TimeUnit.SECONDS)
-                    .writeTimeout(30, TimeUnit.SECONDS)
+            OkHttpClient client = withTimeouts(new OkHttpClient.Builder()
+                    .addInterceptor(coldStartRetry())
+                    .addInterceptor(authInterceptor()))
                     .build();
 
             retrofit = new Retrofit.Builder()
@@ -119,15 +171,23 @@ public class ApiClient {
         return retrofit;
     }
 
-    /** Retrofit riêng cho việc làm mới token (không gắn interceptor để tránh đệ quy). */
-    private static ApiService refreshApi() {
-        if (refreshRetrofit == null) {
-            refreshRetrofit = new Retrofit.Builder()
+    /**
+     * Retrofit không gắn interceptor: dùng cho việc làm mới token (tránh đệ quy) và cho lượt đánh
+     * thức máy chủ. Vẫn dùng chung timeout dài nên không hỏng khi máy chủ đang khởi động lại.
+     */
+    private static Retrofit plainRetrofit() {
+        if (plainRetrofit == null) {
+            plainRetrofit = new Retrofit.Builder()
                     .baseUrl(BASE_URL)
+                    .client(withTimeouts(new OkHttpClient.Builder()).build())
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
         }
-        return refreshRetrofit.create(ApiService.class);
+        return plainRetrofit;
+    }
+
+    private static ApiService refreshApi() {
+        return plainRetrofit().create(ApiService.class);
     }
 
     /**
