@@ -1,0 +1,164 @@
+package com.uit.nt118.expenseapp;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.os.Build;
+import android.view.View;
+import android.widget.EditText;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import java.text.NumberFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import android.app.DatePickerDialog;
+
+/** Hàm dùng chung cho các màn hình: đọc số, định dạng tiền, chọn ngày, kiểm tra mạng. */
+public final class UiUtils {
+
+    private UiUtils() {
+    }
+
+    public static double parseAmount(Object value) {
+        if (value == null) return 0;
+        if (value instanceof Number) return ((Number) value).doubleValue();
+        try {
+            return Double.parseDouble(value.toString().trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public static int parseInt(Object value, int defaultVal) {
+        if (value == null) return defaultVal;
+        if (value instanceof Number) return ((Number) value).intValue();
+        try {
+            return Integer.parseInt(value.toString().trim());
+        } catch (NumberFormatException e) {
+            return defaultVal;
+        }
+    }
+
+    public static String formatMoney(Object value, String currency) {
+        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+        String text = format.format(parseAmount(value));
+        if (currency != null && !"VND".equals(currency)) {
+            text = text + " (" + currency + ")";
+        }
+        return text;
+    }
+
+    public static String money(Object value) {
+        return NumberFormat.getCurrencyInstance(new Locale("vi", "VN")).format(parseAmount(value));
+    }
+
+    public static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+    }
+
+    public static String month() {
+        return today().substring(0, 7);
+    }
+
+    /** Ô nhập ngày: bấm vào mở DatePicker và ghi lại theo dạng yyyy-MM-dd. */
+    public static void attachDatePicker(final Context context, final EditText target) {
+        target.setFocusable(false);
+        target.setClickable(true);
+        target.setOnClickListener(v -> {
+            Calendar calendar = Calendar.getInstance();
+            Date parsed = parseDate(target.getText().toString());
+            if (parsed != null) calendar.setTime(parsed);
+            new DatePickerDialog(context, (view, year, month, dayOfMonth) -> {
+                Calendar picked = Calendar.getInstance();
+                picked.set(year, month, dayOfMonth);
+                target.setText(new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(picked.getTime()));
+            }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
+        });
+    }
+
+    public static Date parseDate(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        format.setLenient(false);
+        try {
+            return format.parse(value.trim());
+        } catch (ParseException e) {
+            return null;
+        }
+    }
+
+    /** Danh sách Map từ body JSON dạng {"key": [ {...}, ... ]}. */
+    @SuppressWarnings("unchecked")
+    public static void collectList(Map<String, Object> body, String key, List<Map<String, Object>> target) {
+        target.clear();
+        if (body == null) return;
+        Object listObj = body.get(key);
+        if (listObj instanceof List) {
+            for (Object item : (List<?>) listObj) {
+                if (item instanceof Map) {
+                    target.add((Map<String, Object>) item);
+                }
+            }
+        }
+    }
+
+    /** Ép một giá trị JSON thành Map; trả Map rỗng nếu không phải Map. */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> asMap(Object value) {
+        return value instanceof Map ? (Map<String, Object>) value : new HashMap<>();
+    }
+
+    public static boolean isOnline(Context context) {
+        ConnectivityManager manager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            NetworkCapabilities capabilities = manager.getNetworkCapabilities(manager.getActiveNetwork());
+            return capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        }
+        //noinspection deprecation
+        return manager.getActiveNetworkInfo() != null && manager.getActiveNetworkInfo().isConnected();
+    }
+
+    /**
+     * App chạy tràn viền (edge-to-edge từ Android 15) nên nội dung bị vẽ dưới thanh trạng thái
+     * và thanh điều hướng. Hàm này đẩy nội dung vào vùng an toàn: trên là thanh trạng thái,
+     * dưới là thanh điều hướng, nhờ vậy không còn chồng lên tiêu đề hay bị che mất nút.
+     */
+    public static void applySystemBarInsets(final View root) {
+        applySystemBarInsets(root, false);
+    }
+
+    /** @param withIme true: chừa thêm chỗ cho bàn phím ảo (màn hình có ô nhập). */
+    public static void applySystemBarInsets(final View root, final boolean withIme) {
+        if (root == null) return;
+
+        final int paddingLeft = root.getPaddingLeft();
+        final int paddingTop = root.getPaddingTop();
+        final int paddingRight = root.getPaddingRight();
+        final int paddingBottom = root.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            int bottom = bars.bottom;
+            if (withIme) {
+                bottom = Math.max(bottom, windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+            }
+            view.setPadding(paddingLeft + bars.left, paddingTop + bars.top,
+                    paddingRight + bars.right, paddingBottom + bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+}

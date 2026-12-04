@@ -1,0 +1,206 @@
+{
+  "data": [],
+  "decisions": [],
+  "features": [
+    {
+      "id": "feature:app-test-deps",
+      "paths": [
+        "app/build.gradle.kts"
+      ],
+      "tests": [],
+      "title": "Android test dependencies",
+      "updatedAt": 1796226453078
+    },
+    {
+      "id": "feature:finance-automation-and-insights",
+      "paths": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/menu/main_menu.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/MainActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ApiService.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/InsightsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/BudgetsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/WalletsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/DebtsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/UiUtils.java"
+      ],
+      "tests": [],
+      "title": "Automation, insights and payoff tooling for Sổ Thu Chi",
+      "updatedAt": 1796293301286
+    }
+  ],
+  "flows": [],
+  "modules": [
+    {
+      "dependsOn": [],
+      "id": "app",
+      "paths": [
+        "app/.gitignore",
+        "app/build.gradle.kts"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.androidtest.java.com.uit.nt118.expenseapp",
+      "paths": [
+        "app/src/androidTest/java/com/uit/nt118/expenseapp"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main",
+      "paths": [
+        "app/src/main/AndroidManifest.xml"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.java.com.uit.nt118.expenseapp",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.keeprules",
+      "paths": [
+        "app/src/main/keepRules"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.drawable",
+      "paths": [
+        "app/src/main/res/drawable"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.layout",
+      "paths": [
+        "app/src/main/res/layout"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.menu",
+      "paths": [
+        "app/src/main/res/menu"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-anydpi-v26",
+      "paths": [
+        "app/src/main/res/mipmap-anydpi-v26"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-hdpi",
+      "paths": [
+        "app/src/main/res/mipmap-hdpi"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-mdpi",
+      "paths": [
+        "app/src/main/res/mipmap-mdpi"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-xhdpi",
+      "paths": [
+        "app/src/main/res/mipmap-xhdpi"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-xxhdpi",
+      "paths": [
+        "app/src/main/res/mipmap-xxhdpi"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.mipmap-xxxhdpi",
+      "paths": [
+        "app/src/main/res/mipmap-xxxhdpi"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.values",
+      "paths": [
+        "app/src/main/res/values"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.values-night",
+      "paths": [
+        "app/src/main/res/values-night"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.main.res.xml",
+      "paths": [
+        "app/src/main/res/xml"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "app.src.test.java.com.uit.nt118.expenseapp",
+      "paths": [
+        "app/src/test/java/com/uit/nt118/expenseapp"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "github.workflows",
+      "paths": [
+        ".github/workflows"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "gradle",
+      "paths": [
+        "gradle/gradle-daemon-jvm.properties",
+        "gradle/libs.versions.toml"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "gradle.wrapper",
+      "paths": [
+        "gradle/wrapper"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "idea",
+      "paths": [
+        ".idea"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "id": "root",
+      "paths": [
+        ".gitignore",
+        "build.gradle.kts",
+        "gradle.properties",
+        "gradlew",
+        "gradlew.bat",
+        "settings.gradle.kts"
+      ]
+    }
+  ],
+  "revision": 6,
+  "schema": 1,
+  "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
+}

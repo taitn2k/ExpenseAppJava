@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút tải thêm nằm ở cuối danh sách: đặt làm footer của ListView nên nhường trọn chiều cao
+     còn lại cho danh sách giao dịch và tự cuộn theo nội dung. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="10dp">
+
+    <Button
+        android:id="@+id/btnLoadMore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:text="Tải thêm"
+        android:textAllCaps="false"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        app:backgroundTint="@color/surface"
+        app:cornerRadius="13dp"
+        app:strokeColor="@color/surface_border"
+        app:strokeWidth="1dp" />
+</LinearLayout>

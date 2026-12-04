@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 13 trở lên phải xin quyền này mới hiện được thông báo nhắc định kỳ/cảnh báo ngân sách -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".ExpenseApp"
+        android:allowBackup="true"
+        android:label="Sổ Thu Chi"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ExpenseAppJava"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ForgotPasswordActivity"
+            android:exported="false"
+            android:label="Quên mật khẩu"
+            android:parentActivityName=".LoginActivity" />
+
+        <activity
+            android:name=".WalletsActivity"
+            android:exported="false"
+            android:label="Ví &amp; tài khoản"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".InsightsActivity"
+            android:exported="false"
+            android:label="Gợi ý thông minh"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".BudgetsActivity"
+            android:exported="false"
+            android:label="Ngân sách"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".RecurringActivity"
+            android:exported="false"
+            android:label="Giao dịch định kỳ"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".DebtsActivity"
+            android:exported="false"
+            android:label="Nợ - cho vay"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".GoalsActivity"
+            android:exported="false"
+            android:label="Mục tiêu tiết kiệm"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".ReportsActivity"
+            android:exported="false"
+            android:label="Báo cáo - thống kê"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Cài đặt"
+            android:parentActivityName=".MainActivity" />
+
+    </application>
+
+</manifest>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_insights"
+        android:title="Gợi ý thông minh" />
+    <item
+        android:id="@+id/menu_wallets"
+        android:title="Ví &amp; tài khoản" />
+    <item
+        android:id="@+id/menu_budgets"
+        android:title="Ngân sách" />
+    <item
+        android:id="@+id/menu_recurring"
+        android:title="Định kỳ" />
+    <item
+        android:id="@+id/menu_debts"
+        android:title="Nợ - cho vay" />
+    <item
+        android:id="@+id/menu_goals"
+        android:title="Mục tiêu tiết kiệm" />
+    <item
+        android:id="@+id/menu_reports"
+        android:title="Báo cáo - thống kê" />
+    <item
+        android:id="@+id/menu_sync"
+        android:title="Đồng bộ offline" />
+    <item
+        android:id="@+id/menu_settings"
+        android:title="Cài đặt" />
+</menu>
