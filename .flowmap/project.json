@@ -41,6 +41,15 @@
       "updatedAt": 1796293301286
     },
     {
+      "id": "feature:module.github.workflows",
+      "paths": [
+        ".github/workflows/android.yml"
+      ],
+      "tests": [],
+      "title": "github.workflows",
+      "updatedAt": 1796398823378
+    },
+    {
       "id": "feature:offline-and-background",
       "paths": [
         "app/src/main/java/com/uit/nt118/expenseapp/NotificationScheduler.java",
@@ -230,7 +239,7 @@
       ]
     }
   ],
-  "revision": 9,
+  "revision": 10,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

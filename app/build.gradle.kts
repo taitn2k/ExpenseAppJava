@@ -14,8 +14,12 @@ android {
         applicationId = "com.uit.nt118.expenseapp"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // Phiên bản do CI sinh ra: mỗi lần workflow chạy thì GITHUB_RUN_NUMBER tăng 1,
+        // nhờ vậy mọi APK tải từ GitHub đều có số phiên bản khác nhau và cài đè lên nhau được.
+        // Build trong Android Studio (không có biến này) vẫn ra 1 / "1.0" như cũ.
+        val ciRun = (System.getenv("GITHUB_RUN_NUMBER") ?: "").toIntOrNull() ?: 0
+        versionCode = 1 + ciRun
+        versionName = if (ciRun > 0) "1.0.$ciRun" else "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

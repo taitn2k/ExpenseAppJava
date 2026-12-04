@@ -1,4 +1,7 @@
 # Tự động build APK mỗi khi push: vào tab Actions -> chọn lần chạy -> tải artifact "app-debug".
+# Mỗi lần chạy còn tạo một GitHub Release (tag v1.0.<số lần chạy>) kèm file APK: vào tab Releases là tải được,
+# link không hết hạn như artifact (chỉ giữ 30 ngày) — tiện khi đưa APK cho người khác cài thử.
+# Số phiên bản do app/build.gradle.kts lấy từ biến GITHUB_RUN_NUMBER, nên tag ở đây phải khớp: v1.0.<run_number>.
 # File này chỉ có tác dụng khi thư mục ExpenseAppJava được đẩy lên một repo GitHub riêng.
 name: Android APK
 
@@ -6,6 +9,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
+# Mặc định GITHUB_TOKEN chỉ có quyền đọc: cần quyền ghi để tạo Release.
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -39,3 +46,21 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      # --prerelease: đây là bản debug nên không đánh dấu "Latest release".
+      # Bỏ cờ này nếu muốn release mới nhất hiện ngay ở trang chủ repo.
+      - name: Đăng APK lên Releases (link tải lâu dài)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target "${{ github.sha }}" \
+              --title "Sổ Thu Chi v1.0.${{ github.run_number }}" \
+              --notes "APK debug dựng tự động từ lần chạy #${{ github.run_number }} (commit ${{ github.sha }})." \
+              --prerelease
+          fi
