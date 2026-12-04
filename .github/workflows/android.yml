@@ -20,10 +20,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Cài Android SDK (compileSdk 36)
+      - name: Cài Android SDK (compileSdk 36.1)
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-36.1 build-tools;36.0.0'
 
       - name: Bật cache cho Gradle
         uses: gradle/actions/setup-gradle@v4
