@@ -23,7 +23,8 @@ import java.util.UUID;
 public class OfflineStore extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "expense_offline.db";
-    private static final int DB_VERSION = 1;
+    // v2: bảng đệm có thêm cột tách sẵn (ngày, loại, số tiền, danh mục, ghi chú) để truy vấn offline
+    private static final int DB_VERSION = 2;
 
     public OfflineStore(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
@@ -37,19 +38,38 @@ public class OfflineStore extends SQLiteOpenHelper {
                 + "client_ref TEXT,"
                 + "payload TEXT NOT NULL,"
                 + "created_at INTEGER NOT NULL)");
-        db.execSQL("CREATE TABLE cache_transactions ("
-                + "client_ref TEXT PRIMARY KEY,"
-                + "payload TEXT NOT NULL,"
-                + "updated_at INTEGER NOT NULL)");
+        createCacheTables(db);
         db.execSQL("CREATE TABLE cache_meta (key TEXT PRIMARY KEY, value TEXT)");
     }
 
+    /**
+     * Nâng cấp CSDL: chỉ dựng lại bảng ĐỆM (là bản sao dữ liệu server, tải lại được) và giữ nguyên
+     * pending_ops - hàng đợi thao tác người dùng đã làm khi mất mạng là thứ duy nhất không tải lại được.
+     */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS pending_ops");
-        db.execSQL("DROP TABLE IF EXISTS cache_transactions");
-        db.execSQL("DROP TABLE IF EXISTS cache_meta");
-        onCreate(db);
+        if (oldVersion < 2) {
+            db.execSQL("DROP TABLE IF EXISTS cache_transactions");
+            createCacheTables(db);
+        }
+    }
+
+    /**
+     * Bảng đệm giao dịch kèm cột tách sẵn để lọc/tìm kiếm trực tiếp bằng SQL khi mất mạng
+     * (thay vì phân tích JSON của toàn bộ bản ghi rồi lọc trong bộ nhớ).
+     */
+    private static void createCacheTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE cache_transactions ("
+                + "client_ref TEXT PRIMARY KEY,"
+                + "payload TEXT NOT NULL,"
+                + "updated_at INTEGER NOT NULL,"
+                + "tx_date TEXT,"
+                + "type TEXT,"
+                + "amount REAL,"
+                + "category_name TEXT,"
+                + "note TEXT)");
+        db.execSQL("CREATE INDEX idx_cache_tx_date ON cache_transactions(tx_date)");
+        db.execSQL("CREATE INDEX idx_cache_tx_type ON cache_transactions(type)");
     }
 
     /** Tạo khoá chống trùng cho một thao tác gửi lên server. */
@@ -122,6 +142,11 @@ public class OfflineStore extends SQLiteOpenHelper {
                 values.put("client_ref", "tx-" + UiUtils.parseInt(tx.get("transaction_id"), 0));
                 values.put("payload", new JSONObject(tx).toString());
                 values.put("updated_at", System.currentTimeMillis());
+                values.put("tx_date", text(tx.get("transaction_date")));
+                values.put("type", text(tx.get("type")));
+                values.put("amount", UiUtils.parseAmount(tx.get("amount")));
+                values.put("category_name", text(tx.get("category_name")));
+                values.put("note", text(tx.get("note")));
                 db.insertWithOnConflict("cache_transactions", null, values, SQLiteDatabase.CONFLICT_REPLACE);
             }
             db.setTransactionSuccessful();
@@ -130,10 +155,34 @@ public class OfflineStore extends SQLiteOpenHelper {
         }
     }
 
-    public List<Map<String, Object>> cachedTransactions() {
+    /**
+     * Truy vấn giao dịch trong bộ nhớ đệm ngay trên SQLite: bộ lọc loại và ô tìm kiếm của màn hình
+     * chính vẫn cho kết quả đúng khi mất mạng, thay vì luôn hiện toàn bộ bản ghi đã đệm.
+     *
+     * @param type   ALL/INCOME/EXPENSE; null hoặc ALL là không lọc theo loại.
+     * @param search từ khoá tìm trong ghi chú và tên danh mục.
+     * @param limit  số bản ghi tối đa; <= 0 dùng mặc định 200.
+     */
+    public List<Map<String, Object>> queryCachedTransactions(String type, String search, int limit) {
+        StringBuilder where = new StringBuilder();
+        List<String> args = new ArrayList<>();
+        if (type != null && !type.isEmpty() && !"ALL".equals(type)) {
+            where.append(" AND type = ?");
+            args.add(type);
+        }
+        String keyword = search == null ? "" : search.trim();
+        if (!keyword.isEmpty()) {
+            where.append(" AND (note LIKE ? OR category_name LIKE ?)");
+            args.add("%" + keyword + "%");
+            args.add("%" + keyword + "%");
+        }
+        args.add(String.valueOf(limit <= 0 ? 200 : limit));
+
         List<Map<String, Object>> result = new ArrayList<>();
         Cursor cursor = getReadableDatabase().rawQuery(
-                "SELECT payload FROM cache_transactions ORDER BY updated_at DESC", null);
+                "SELECT payload FROM cache_transactions WHERE 1 = 1" + where
+                        + " ORDER BY tx_date DESC, updated_at DESC LIMIT ?",
+                args.toArray(new String[0]));
         try {
             while (cursor.moveToNext()) {
                 try {
@@ -146,6 +195,11 @@ public class OfflineStore extends SQLiteOpenHelper {
             cursor.close();
         }
         return result;
+    }
+
+    /** Giá trị chuỗi của một trường trong JSON server trả về, null-safe. */
+    private static String text(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     public int cachedCount() {

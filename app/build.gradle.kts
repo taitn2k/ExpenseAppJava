@@ -40,6 +40,8 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    // WorkManager: kiểm tra thông báo định kỳ cả khi app đã đóng
+    implementation("androidx.work:work-runtime:2.10.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

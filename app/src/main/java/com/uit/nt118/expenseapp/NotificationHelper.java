@@ -13,6 +13,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,27 +70,43 @@ public final class NotificationHelper {
         checkRecurringDue(context, api, bearerToken);
     }
 
+    /**
+     * Bản chạy tuần tự của checkAndNotify, dùng cho WorkManager: worker chỉ được coi là xong khi đã
+     * kiểm tra thật xong nên không thể dùng callback. Trả về số thông báo đã hiện; ném IOException khi
+     * chưa gọi được máy chủ để worker biết mà thử lại sau.
+     */
+    public static int checkNow(Context context, ApiService api, String bearerToken) throws IOException {
+        if (context == null || api == null || bearerToken == null || !canNotify(context)) return 0;
+        ensureChannel(context);
+
+        int posted = 0;
+        Response<Map<String, Object>> budgets = api.getBudgetAlerts(bearerToken).execute();
+        if (!budgets.isSuccessful()) {
+            throw new IOException("GET /api/budgets/alerts -> HTTP " + budgets.code());
+        }
+        if (budgets.body() != null) {
+            posted += showBudgetAlerts(context, budgets.body());
+        }
+
+        Map<String, String> query = new HashMap<>();
+        query.put("limit", "100");
+        Response<Map<String, Object>> recurring = api.getRecurring(bearerToken, query).execute();
+        if (!recurring.isSuccessful()) {
+            throw new IOException("GET /api/recurring -> HTTP " + recurring.code());
+        }
+        if (recurring.body() != null) {
+            posted += showRecurringDue(context, recurring.body());
+        }
+        return posted;
+    }
+
     /** Ngân sách đã chạm ngưỡng cảnh báo hoặc vượt hạn mức. */
     private static void checkBudgetAlerts(final Context context, ApiService api, String bearerToken) {
         api.getBudgetAlerts(bearerToken).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 if (!response.isSuccessful() || response.body() == null) return;
-
-                List<Map<String, Object>> alerts = new ArrayList<>();
-                UiUtils.collectList(response.body(), "alerts", alerts);
-
-                for (Map<String, Object> alert : alerts) {
-                    int budgetId = UiUtils.parseInt(alert.get("budget_id"), 0);
-                    if (budgetId <= 0) continue;
-                    boolean exceeded = "EXCEEDED".equals(String.valueOf(alert.get("level")));
-                    String message = alert.get("message") == null
-                            ? "Ngân sách " + alert.get("category_name") + " đã dùng " + alert.get("percent_used") + "%"
-                            : String.valueOf(alert.get("message"));
-
-                    postNotification(context, BUDGET_NOTIFICATION_BASE + budgetId,
-                            exceeded ? "Đã vượt ngân sách" : "Sắp vượt ngân sách", message);
-                }
+                showBudgetAlerts(context, response.body());
             }
 
             @Override
@@ -97,6 +114,27 @@ public final class NotificationHelper {
                 // Không có mạng: bỏ qua lượt kiểm tra này
             }
         });
+    }
+
+    /** Hiện thông báo cho từng ngân sách chạm ngưỡng trong body của /api/budgets/alerts. */
+    private static int showBudgetAlerts(Context context, Map<String, Object> body) {
+        List<Map<String, Object>> alerts = new ArrayList<>();
+        UiUtils.collectList(body, "alerts", alerts);
+
+        int posted = 0;
+        for (Map<String, Object> alert : alerts) {
+            int budgetId = UiUtils.parseInt(alert.get("budget_id"), 0);
+            if (budgetId <= 0) continue;
+            boolean exceeded = "EXCEEDED".equals(String.valueOf(alert.get("level")));
+            String message = alert.get("message") == null
+                    ? "Ngân sách " + alert.get("category_name") + " đã dùng " + alert.get("percent_used") + "%"
+                    : String.valueOf(alert.get("message"));
+
+            postNotification(context, BUDGET_NOTIFICATION_BASE + budgetId,
+                    exceeded ? "Đã vượt ngân sách" : "Sắp vượt ngân sách", message);
+            posted++;
+        }
+        return posted;
     }
 
     /** Giao dịch định kỳ có ngày chạy kế tiếp đã tới hoặc đã qua. */
@@ -108,28 +146,7 @@ public final class NotificationHelper {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 if (!response.isSuccessful() || response.body() == null) return;
-
-                List<Map<String, Object>> items = new ArrayList<>();
-                UiUtils.collectList(response.body(), "recurring", items);
-
-                String today = UiUtils.today();
-                for (Map<String, Object> item : items) {
-                    int recurringId = UiUtils.parseInt(item.get("recurring_id"), 0);
-                    String nextRun = item.get("next_run_date") == null
-                            ? null
-                            : String.valueOf(item.get("next_run_date"));
-                    if (recurringId <= 0 || nextRun == null || nextRun.length() < 10) continue;
-                    nextRun = nextRun.substring(0, 10);
-                    if (nextRun.compareTo(today) > 0) continue;
-
-                    String note = item.get("note") == null ? "" : String.valueOf(item.get("note"));
-                    String text = item.get("category_name") + " " + UiUtils.money(item.get("amount"))
-                            + " tới hạn ngày " + nextRun
-                            + (note.isEmpty() ? "" : " (" + note + ")");
-
-                    postNotification(context, RECURRING_NOTIFICATION_BASE + recurringId,
-                            "Giao dịch định kỳ tới hạn", text);
-                }
+                showRecurringDue(context, response.body());
             }
 
             @Override
@@ -137,6 +154,34 @@ public final class NotificationHelper {
                 // Không có mạng: bỏ qua lượt kiểm tra này
             }
         });
+    }
+
+    /** Hiện thông báo cho từng giao dịch định kỳ đã tới hạn trong body của /api/recurring. */
+    private static int showRecurringDue(Context context, Map<String, Object> body) {
+        List<Map<String, Object>> items = new ArrayList<>();
+        UiUtils.collectList(body, "recurring", items);
+
+        int posted = 0;
+        String today = UiUtils.today();
+        for (Map<String, Object> item : items) {
+            int recurringId = UiUtils.parseInt(item.get("recurring_id"), 0);
+            String nextRun = item.get("next_run_date") == null
+                    ? null
+                    : String.valueOf(item.get("next_run_date"));
+            if (recurringId <= 0 || nextRun == null || nextRun.length() < 10) continue;
+            nextRun = nextRun.substring(0, 10);
+            if (nextRun.compareTo(today) > 0) continue;
+
+            String note = item.get("note") == null ? "" : String.valueOf(item.get("note"));
+            String text = item.get("category_name") + " " + UiUtils.money(item.get("amount"))
+                    + " tới hạn ngày " + nextRun
+                    + (note.isEmpty() ? "" : " (" + note + ")");
+
+            postNotification(context, RECURRING_NOTIFICATION_BASE + recurringId,
+                    "Giao dịch định kỳ tới hạn", text);
+            posted++;
+        }
+        return posted;
     }
 
     /** Hiện một thông báo; bấm vào mở màn hình chính. */

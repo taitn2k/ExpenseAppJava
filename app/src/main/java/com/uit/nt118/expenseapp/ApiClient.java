@@ -1,7 +1,10 @@
 package com.uit.nt118.expenseapp;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.google.gson.Gson;
 
@@ -13,6 +16,7 @@ import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
@@ -33,27 +37,60 @@ public class ApiClient {
     private static Retrofit retrofit = null;
     private static Retrofit plainRetrofit = null;
     private static SessionManager session = null;
+    private static Context appContext = null;
+    private static volatile boolean appInForeground = false;
+
+    // Gợi ý "máy chủ đang khởi động" chỉ hiện một lần cho mỗi lần máy chủ phải tỉnh dậy
+    private static final AtomicBoolean WAKING_NOTIFIED = new AtomicBoolean(false);
+    private static final long SLOW_START_HINT_MS = 3000;
 
     /** Gọi một lần trong Application (ExpenseApp) để tầng mạng biết phiên đăng nhập. */
     public static void init(Context context) {
         session = new SessionManager(context);
+        appContext = context.getApplicationContext();
     }
 
     /**
-     * Đánh thức service trên Render ngay khi mở app: gọi /health ở luồng nền nên không chặn giao diện.
+     * ExpenseApp gọi khi app vào/ra tiền cảnh. Đặt ở đây để tầng mạng không phải tham chiếu ngược
+     * lại ExpenseApp - tránh vòng lặp phụ thuộc giữa hai lớp.
+     */
+    public static void setAppInForeground(boolean inForeground) {
+        appInForeground = inForeground;
+    }
+
+    /** gọi /health ở luồng nền nên không chặn giao diện.
      * Nhờ vậy tới lúc người dùng bấm đăng nhập thì máy chủ đã tỉnh, không còn cảm giác app bị treo.
      */
     public static void warmUp() {
+        // Nếu lượt gọi này kéo dài quá 3 giây thì máy chủ đang ngủ: báo trước cho người dùng biết phải chờ
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable hint = ApiClient::notifySlowStart;
+        handler.postDelayed(hint, SLOW_START_HINT_MS);
+
         new Thread(() -> {
             try {
                 Response<Map<String, Object>> response = plainRetrofit().create(ApiService.class)
                         .health()
                         .execute();
                 Log.i(TAG, "Đánh thức máy chủ: HTTP " + response.code());
+                WAKING_NOTIFIED.set(false);
             } catch (IOException e) {
                 Log.w(TAG, "Đánh thức máy chủ thất bại: " + e.getMessage());
+            } finally {
+                handler.removeCallbacks(hint);
             }
         }, "api-warm-up").start();
+    }
+
+    /**
+     * Báo cho người dùng biết máy chủ Render đang được đánh thức sau khi ngủ. Chỉ báo khi app đang mở
+     * và mỗi lần máy chủ tỉnh dậy chỉ báo một lần.
+     */
+    private static void notifySlowStart() {
+        if (appContext == null || !appInForeground) return;
+        if (!WAKING_NOTIFIED.compareAndSet(false, true)) return;
+        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(appContext,
+                "Máy chủ đang khởi động, vui lòng chờ giây lát…", Toast.LENGTH_LONG).show());
     }
 
     /**
@@ -76,11 +113,14 @@ public class ApiClient {
         return chain -> {
             Request request = chain.request();
             try {
-                return chain.proceed(request);
+                okhttp3.Response response = chain.proceed(request);
+                WAKING_NOTIFIED.set(false);
+                return response;
             } catch (IOException first) {
                 if (!"GET".equals(request.method()) || !isColdStartFailure(first)) {
                     throw first;
                 }
+                notifySlowStart();
                 Log.w(TAG, "Cold start: gọi lại " + request.url().encodedPath() + " sau lỗi " + first.getMessage());
                 return chain.proceed(request);
             }

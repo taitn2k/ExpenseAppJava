@@ -39,6 +39,24 @@
       "tests": [],
       "title": "Automation, insights and payoff tooling for Sổ Thu Chi",
       "updatedAt": 1796293301286
+    },
+    {
+      "id": "feature:offline-and-background",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/NotificationScheduler.java",
+        "app/build.gradle.kts",
+        "app/src/main/java/com/uit/nt118/expenseapp/ExpenseApp.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/NotificationWorker.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/NotificationHelper.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/OfflineStore.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/MainActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/SessionManager.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ApiClient.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/LoginActivity.java"
+      ],
+      "tests": [],
+      "title": "Offline store and background notifications",
+      "updatedAt": 1796398213021
     }
   ],
   "flows": [],
@@ -212,7 +230,7 @@
       ]
     }
   ],
-  "revision": 7,
+  "revision": 9,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

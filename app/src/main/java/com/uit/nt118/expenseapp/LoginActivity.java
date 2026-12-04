@@ -94,6 +94,8 @@ public class LoginActivity extends AppCompatActivity {
 
                         // Lưu cả refresh token để tầng mạng tự làm mới khi access token hết hạn
                         session.saveSession(token, refreshToken, userId, fullName, email, currency);
+                        // Có phiên rồi thì bật kiểm tra chạy nền cho nhắc định kỳ / cảnh báo ngân sách
+                        NotificationScheduler.schedule(LoginActivity.this);
 
                         Toast.makeText(LoginActivity.this, "Đăng nhập thành công", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(LoginActivity.this, MainActivity.class));

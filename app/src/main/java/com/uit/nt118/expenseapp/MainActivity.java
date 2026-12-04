@@ -98,6 +98,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         bearerToken = session.bearer();
+        // Kiểm tra nhắc định kỳ / cảnh báo ngân sách chạy cả khi app đã đóng (WorkManager)
+        NotificationScheduler.schedule(this);
 
         // Thông báo: tạo kênh và xin quyền (Android 13 trở lên mới cần hỏi người dùng)
         NotificationHelper.ensureChannel(this);
@@ -433,15 +435,32 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCachedTransactions(String reason) {
-        List<Map<String, Object>> cached = offline.cachedTransactions();
+        // Truy vấn ngay trên SQLite để bộ lọc và ô tìm kiếm vẫn đúng khi mất mạng
+        List<Map<String, Object>> cached = offline.queryCachedTransactions(selectedFilterType, searchQuery, 200);
         if (cached.isEmpty()) {
-            Toast.makeText(this, "Lỗi kết nối giao dịch: " + reason, Toast.LENGTH_LONG).show();
+            boolean filtered = !"ALL".equals(selectedFilterType) || !searchQuery.isEmpty();
+            Toast.makeText(this,
+                    filtered
+                            ? "Không có giao dịch khớp bộ lọc trong bộ nhớ đệm"
+                            : "Lỗi kết nối giao dịch: " + reason,
+                    Toast.LENGTH_LONG).show();
             return;
         }
         transactionsData.clear();
         transactionsData.addAll(cached);
+        totalCount = cached.size();
+        totalPages = 1;
         renderTransactions();
-        showSyncState("Đang OFFLINE - hiển thị " + cached.size() + " giao dịch từ bộ nhớ đệm");
+        showSyncState("Đang OFFLINE - hiển thị " + cached.size() + " giao dịch từ bộ nhớ đệm" + offlineFilterLabel());
+    }
+
+    /** Mô tả bộ lọc đang áp dụng cho danh sách đọc từ bộ nhớ đệm (rỗng khi không lọc gì). */
+    private String offlineFilterLabel() {
+        if ("ALL".equals(selectedFilterType) && searchQuery.isEmpty()) return "";
+        String type = "INCOME".equals(selectedFilterType) ? "thu"
+                : "EXPENSE".equals(selectedFilterType) ? "chi" : "tất cả";
+        return "\nLọc offline: loại " + type
+                + (searchQuery.isEmpty() ? "" : ", từ khoá \"" + searchQuery + "\"");
     }
 
     private void showSyncState(String text) {

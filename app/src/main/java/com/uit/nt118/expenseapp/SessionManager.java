@@ -17,10 +17,12 @@ public class SessionManager {
     private static final String KEY_EMAIL = "email";
     private static final String KEY_CURRENCY = "default_currency";
 
+    private final Context appContext;
     private final SharedPreferences prefs;
 
     public SessionManager(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this.appContext = context.getApplicationContext();
+        this.prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     public String getToken() {
@@ -77,7 +79,12 @@ public class SessionManager {
         editor.apply();
     }
 
+    /**
+     * Đăng xuất hoặc phiên hết hạn: xoá phiên và tắt luôn kiểm tra chạy nền của phiên cũ.
+     * Đặt ở đây để mọi đường thoát tài khoản đều tắt được, không phải nhớ gọi ở từng màn hình.
+     */
     public void clear() {
         prefs.edit().clear().apply();
+        NotificationScheduler.cancel(appContext);
     }
 }
