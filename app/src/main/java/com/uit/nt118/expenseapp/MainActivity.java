@@ -651,18 +651,13 @@ public class MainActivity extends AppCompatActivity {
             toast("Không tìm thấy nội dung hóa đơn");
             return;
         }
-        String[] lines = text.split("\\R");
         String date = findReceiptDate(text);
         if (date != null && receiptDateField != null) receiptDateField.setText(date);
 
-        String merchant = "";
-        for (String line : lines) {
-            String candidate = line.trim();
-            if (candidate.length() >= 3 && !candidate.matches(".*\\d{3,}.*")) { merchant = candidate; break; }
-        }
-        if (!merchant.isEmpty() && receiptNoteField != null) receiptNoteField.setText(merchant);
+        String note = ReceiptParser.findNote(text);
+        if (note != null && receiptNoteField != null) receiptNoteField.setText(note);
 
-        Double amount = findReceiptAmount(lines);
+        Double amount = ReceiptParser.findAmount(text);
         if (amount == null) {
             toast("Đã đọc hóa đơn nhưng chưa nhận ra tổng tiền; vui lòng nhập số tiền");
             return;
@@ -677,33 +672,6 @@ public class MainActivity extends AppCompatActivity {
         Matcher local = Pattern.compile("\\b(\\d{1,2})[/-](\\d{1,2})[/-](20\\d{2})\\b").matcher(text);
         if (local.find()) return String.format(Locale.US, "%04d-%02d-%02d", Integer.parseInt(local.group(3)), Integer.parseInt(local.group(2)), Integer.parseInt(local.group(1)));
         return null;
-    }
-
-    private static Double findReceiptAmount(String[] lines) {
-        Pattern number = Pattern.compile("(?<!\\d)(\\d[\\d., ]{2,})(?:\\s*(?:đ|vnd))?", Pattern.CASE_INSENSITIVE);
-        for (String line : lines) {
-            String lower = line.toLowerCase(Locale.ROOT);
-            if (!(lower.contains("total") || lower.contains("tổng") || lower.contains("thanh toán") || lower.contains("cộng"))) continue;
-            Matcher m = number.matcher(line);
-            Double last = null;
-            while (m.find()) last = parseReceiptNumber(m.group(1));
-            if (last != null && last > 0) return last;
-        }
-        Double largest = null;
-        for (String line : lines) {
-            Matcher m = number.matcher(line);
-            while (m.find()) {
-                Double value = parseReceiptNumber(m.group(1));
-                if (value != null && value > 0 && (largest == null || value > largest)) largest = value;
-            }
-        }
-        return largest;
-    }
-
-    private static Double parseReceiptNumber(String raw) {
-        String digits = raw.replaceAll("[^0-9]", "");
-        if (digits.length() < 3) return null;
-        try { return Double.parseDouble(digits); } catch (NumberFormatException e) { return null; }
     }
 
     /** Hiển thị cảnh báo ngân sách nếu giao dịch vừa lưu làm chạm ngưỡng hoặc vượt. */
