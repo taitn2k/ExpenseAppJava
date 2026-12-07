@@ -154,7 +154,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_input"
-        android:hint="Tìm kiếm ghi chú, danh mục hoặc ngày…"
+        android:hint="Tìm kiếm ghi chú, danh mục, ví hoặc thành viên…"
         android:imeOptions="actionSearch"
         android:inputType="text|textCapSentences"
         android:maxLines="1"
@@ -165,6 +165,14 @@
         android:textColor="@color/text_primary"
         android:textColorHint="@color/text_muted"
         android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnAdvancedFilters"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Lọc nâng cao"
+        android:textAllCaps="false" />
 
     <Button
         android:id="@+id/btnAddTx"

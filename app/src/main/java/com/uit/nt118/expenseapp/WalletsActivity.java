@@ -45,6 +45,9 @@ public class WalletsActivity extends BaseActivity {
         addAction("Đối chiếu số dư thực tế", v -> showReconcileDialog());
         addAction("Xem sổ cái bút toán kép", v -> showLedgerDialog());
         addAction("Thành viên ví (chia sẻ / thu hồi quyền)", v -> showPickWalletForMembers());
+        addAction("Hoạt động ví chia sẻ", v -> showPickWalletForActivity());
+        addAction("Ngưỡng duyệt khoản chi", v -> showPickWalletForThreshold());
+        addAction("Duyệt khoản chi đang chờ", v -> showPickWalletForApprovals());
         addAction("Lưu trữ ví đang chọn", v -> {
             if (!wallets.isEmpty()) confirmArchive(0);
         });
@@ -341,6 +344,187 @@ public class WalletsActivity extends BaseActivity {
             public void onError(String message) {
                 toast("Không tải được ví: " + message);
             }
+        });
+    }
+
+    private interface WalletAction {
+        void run(Map<String, Object> wallet);
+    }
+
+    private void chooseWallet(String title, boolean ownersOnly, WalletAction action) {
+        LookupLoader.loadWallets(api, bearerToken, new LookupLoader.ItemsCallback() {
+            @Override
+            public void onLoaded(List<Map<String, Object>> items) {
+                List<Map<String, Object>> available = new ArrayList<>();
+                List<String> labels = new ArrayList<>();
+                for (Map<String, Object> wallet : items) {
+                    if (ownersOnly && !"OWNER".equalsIgnoreCase(String.valueOf(wallet.get("my_role")))) continue;
+                    available.add(wallet);
+                    labels.add(String.valueOf(wallet.get("name"))
+                            + (Boolean.TRUE.equals(wallet.get("is_shared")) ? " [chia sẻ]" : ""));
+                }
+                if (available.isEmpty()) {
+                    toast(ownersOnly ? "Chức năng này chỉ dành cho chủ ví" : "Chưa có ví để xem hoạt động");
+                    return;
+                }
+                new AlertDialog.Builder(WalletsActivity.this)
+                        .setTitle(title)
+                        .setItems(labels.toArray(new String[0]), (dialog, which) -> action.run(available.get(which)))
+                        .setNegativeButton("Hủy", null)
+                        .show();
+            }
+
+            @Override
+            public void onError(String message) { toast("Không tải được ví: " + message); }
+        });
+    }
+
+    private void showPickWalletForActivity() {
+        chooseWallet("Chọn ví để xem hoạt động", false, wallet -> loadWalletActivity(
+                UiUtils.parseInt(wallet.get("wallet_id"), 0), String.valueOf(wallet.get("name"))));
+    }
+
+    private void loadWalletActivity(int walletId, String walletName) {
+        api.getWalletActivity(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (!response.isSuccessful() || response.body() == null) {
+                    showApiError("Không tải được hoạt động ví", response);
+                    return;
+                }
+                List<Map<String, Object>> activity = new ArrayList<>();
+                UiUtils.collectList(response.body(), "activity", activity);
+                List<String> labels = new ArrayList<>();
+                for (Map<String, Object> item : activity) {
+                    Object detailsValue = item.get("details");
+                    Map<?, ?> details = detailsValue instanceof Map ? (Map<?, ?>) detailsValue : new HashMap<>();
+                    Object amount = item.get("amount") != null ? item.get("amount") : details.get("amount");
+                    String line = String.valueOf(item.get("actor_name")) + " · " + activityAction(String.valueOf(item.get("action")))
+                            + (amount == null ? "" : " · " + UiUtils.money(amount))
+                            + (item.get("note") == null ? "" : "\n   " + item.get("note"))
+                            + "\n   " + String.valueOf(item.get("created_at"));
+                    labels.add(line);
+                }
+                if (labels.isEmpty()) labels.add("Chưa có hoạt động");
+                new AlertDialog.Builder(WalletsActivity.this)
+                        .setTitle("Hoạt động: " + walletName)
+                        .setItems(labels.toArray(new String[0]), null)
+                        .setPositiveButton("Đóng", null)
+                        .show();
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
+        });
+    }
+
+    private String activityAction(String action) {
+        switch (action) {
+            case "TRANSACTION_CREATED": return "thêm giao dịch";
+            case "TRANSACTION_UPDATED": return "sửa giao dịch";
+            case "TRANSACTION_DELETED": return "xóa giao dịch";
+            case "EXPENSE_REQUESTED": return "đề nghị khoản chi";
+            case "EXPENSE_APPROVED": return "duyệt khoản chi";
+            case "EXPENSE_REJECTED": return "từ chối khoản chi";
+            default: return action;
+        }
+    }
+
+    private void showPickWalletForThreshold() {
+        chooseWallet("Chọn ví để đặt ngưỡng duyệt", true, wallet -> {
+            int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
+            EditText threshold = new EditText(this);
+            threshold.setHint("Số tiền (0 để tắt)");
+            threshold.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            threshold.setText(String.valueOf(wallet.get("approval_threshold") == null ? 0 : wallet.get("approval_threshold")));
+            new AlertDialog.Builder(this)
+                    .setTitle("Duyệt chi từ ngưỡng trở lên")
+                    .setMessage("Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.")
+                    .setView(threshold)
+                    .setPositiveButton("Lưu", (dialog, which) -> saveApprovalThreshold(walletId, threshold.getText().toString()))
+                    .setNegativeButton("Hủy", null)
+                    .show();
+        });
+    }
+
+    private void saveApprovalThreshold(int walletId, String raw) {
+        double amount;
+        try { amount = Double.parseDouble(raw.trim()); } catch (Exception error) { toast("Nhập ngưỡng là số hợp lệ"); return; }
+        if (amount < 0) { toast("Ngưỡng không được âm"); return; }
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("amount", amount);
+        api.setWalletApprovalThreshold(bearerToken, walletId, payload).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (response.isSuccessful()) {
+                    toast(amount == 0 ? "Đã tắt duyệt khoản chi" : "Đã lưu ngưỡng duyệt " + UiUtils.money(amount));
+                    loadWallets();
+                } else showApiError("Không lưu được ngưỡng duyệt", response);
+            }
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
+        });
+    }
+
+    private void showPickWalletForApprovals() {
+        chooseWallet("Chọn ví để duyệt khoản chi", true, wallet -> loadPendingApprovals(
+                UiUtils.parseInt(wallet.get("wallet_id"), 0), String.valueOf(wallet.get("name"))));
+    }
+
+    private void loadPendingApprovals(int walletId, String walletName) {
+        api.getWalletApprovals(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (!response.isSuccessful() || response.body() == null) { showApiError("Không tải được yêu cầu duyệt", response); return; }
+                List<Map<String, Object>> approvals = new ArrayList<>();
+                UiUtils.collectList(response.body(), "approvals", approvals);
+                List<String> labels = new ArrayList<>();
+                for (Map<String, Object> item : approvals) {
+                    labels.add(item.get("requester_name") + " · " + item.get("category_name") + " · "
+                            + UiUtils.money(item.get("amount")) + "\n   " + item.get("note"));
+                }
+                if (approvals.isEmpty()) { toast("Không có khoản chi đang chờ duyệt"); return; }
+                new AlertDialog.Builder(WalletsActivity.this)
+                        .setTitle("Khoản chi chờ duyệt: " + walletName)
+                        .setItems(labels.toArray(new String[0]), (dialog, which) -> showApprovalDecision(approvals.get(which), walletId, walletName))
+                        .setNegativeButton("Đóng", null)
+                        .show();
+            }
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
+        });
+    }
+
+    private void showApprovalDecision(Map<String, Object> approval, int walletId, String walletName) {
+        int approvalId = UiUtils.parseInt(approval.get("approval_id"), 0);
+        String message = approval.get("requester_name") + " yêu cầu chi " + UiUtils.money(approval.get("amount"))
+                + " cho " + approval.get("category_name") + "\n" + approval.get("note");
+        new AlertDialog.Builder(this)
+                .setTitle("Xét duyệt khoản chi")
+                .setMessage(message)
+                .setPositiveButton("Duyệt", (dialog, which) -> reviewApproval(approvalId, "APPROVE", walletId, walletName))
+                .setNegativeButton("Từ chối", (dialog, which) -> reviewApproval(approvalId, "REJECT", walletId, walletName))
+                .setNeutralButton("Để sau", null)
+                .show();
+    }
+
+    private void reviewApproval(int approvalId, String decision, int walletId, String walletName) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("decision", decision);
+        api.reviewExpenseApproval(bearerToken, approvalId, payload).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (response.isSuccessful()) {
+                    toast("Đã " + ("APPROVE".equals(decision) ? "duyệt" : "từ chối") + " yêu cầu chi");
+                    loadPendingApprovals(walletId, walletName);
+                } else showApiError("Không xử lý được yêu cầu", response);
+            }
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
         });
     }
 

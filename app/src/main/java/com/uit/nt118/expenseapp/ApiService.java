@@ -112,6 +112,26 @@ public interface ApiService {
     @GET("api/wallets/{id}/ledger")
     Call<Map<String, Object>> getWalletLedger(@Header("Authorization") String bearerToken, @Path("id") int walletId);
 
+    @GET("api/wallets/{id}/activity")
+    Call<Map<String, Object>> getWalletActivity(@Header("Authorization") String bearerToken, @Path("id") int walletId);
+
+    @GET("api/wallets/{id}/approvals")
+    Call<Map<String, Object>> getWalletApprovals(@Header("Authorization") String bearerToken, @Path("id") int walletId);
+
+    @PUT("api/wallets/{id}/approval-threshold")
+    Call<Map<String, Object>> setWalletApprovalThreshold(
+            @Header("Authorization") String bearerToken,
+            @Path("id") int walletId,
+            @Body Map<String, Object> body
+    );
+
+    @POST("api/wallets/approvals/{approvalId}/review")
+    Call<Map<String, Object>> reviewExpenseApproval(
+            @Header("Authorization") String bearerToken,
+            @Path("approvalId") int approvalId,
+            @Body Map<String, Object> body
+    );
+
     @POST("api/wallets/{id}/reconcile")
     Call<Map<String, Object>> reconcileWallet(
             @Header("Authorization") String bearerToken,

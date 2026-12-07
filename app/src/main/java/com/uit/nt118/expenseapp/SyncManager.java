@@ -88,6 +88,7 @@ public class SyncManager {
                 }
                 int applied = UiUtils.parseInt(response.body().get("applied"), 0);
                 int skipped = UiUtils.parseInt(response.body().get("skipped"), 0);
+                int pendingApprovals = UiUtils.parseInt(response.body().get("pending_approvals"), 0);
                 int failed = UiUtils.parseInt(response.body().get("failed"), 0);
 
                 // Bỏ khỏi hàng đợi những thao tác server đã nhận (applied) hoặc đã có (skipped)
@@ -95,7 +96,7 @@ public class SyncManager {
                     store.removePending(queuedIds);
                 }
                 applyServerState(response.body());
-                notifyCallback(callback, applied + skipped, failed, true);
+                notifyCallback(callback, applied + skipped + pendingApprovals, failed, true);
             }
 
             @Override

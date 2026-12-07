@@ -64,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout statsRow;
     private ProgressBar barSpend;
     private ListView lvTransactions;
-    private Button btnAddTx, btnStats, btnLoadMore, btnLogout;
+    private Button btnAddTx, btnStats, btnLoadMore, btnLogout, btnAdvancedFilters;
 
     private SessionManager session;
     private OfflineStore offline;
@@ -79,9 +79,13 @@ public class MainActivity extends AppCompatActivity {
     private final List<Integer> categoryIds = new ArrayList<>();
     private final List<String> categoryNames = new ArrayList<>();
     private final List<String> categoryTypes = new ArrayList<>();
+    private final List<Integer> walletFilterIds = new ArrayList<>();
+    private final List<String> walletFilterNames = new ArrayList<>();
 
     private String selectedFilterType = "ALL";
     private String searchQuery = "";
+    private String filterFrom = "", filterTo = "", filterMinAmount = "", filterMaxAmount = "";
+    private String filterCategoryId = "", filterWalletId = "";
 
     private int currentPage = 1;
     private int totalPages = 1;
@@ -135,6 +139,7 @@ public class MainActivity extends AppCompatActivity {
         chipIncome = mainHeader.findViewById(R.id.chipIncome);
         chipExpense = mainHeader.findViewById(R.id.chipExpense);
         etSearchTx = mainHeader.findViewById(R.id.etSearchTx);
+        btnAdvancedFilters = mainHeader.findViewById(R.id.btnAdvancedFilters);
         btnAddTx = mainHeader.findViewById(R.id.btnAddTx);
         btnStats = mainHeader.findViewById(R.id.btnStats);
         btnLogout = mainHeader.findViewById(R.id.btnLogout);
@@ -150,10 +155,12 @@ public class MainActivity extends AppCompatActivity {
         apiService = ApiClient.getClient().create(ApiService.class);
 
         loadCategories();
+        loadWalletFilterOptions();
         syncThenLoad();
 
         btnAddTx.setOnClickListener(v -> showAddTransactionDialog());
         btnStats.setOnClickListener(v -> loadStatsOverview());
+        btnAdvancedFilters.setOnClickListener(v -> showAdvancedFilters());
         btnLoadMore.setOnClickListener(v -> {
             if (currentPage < totalPages) {
                 currentPage += 1;
@@ -373,7 +380,118 @@ public class MainActivity extends AppCompatActivity {
         if (!searchQuery.isEmpty()) {
             query.put("q", searchQuery);
         }
+        if (!filterFrom.isEmpty()) query.put("from", filterFrom);
+        if (!filterTo.isEmpty()) query.put("to", filterTo);
+        if (!filterCategoryId.isEmpty()) query.put("category_id", filterCategoryId);
+        if (!filterWalletId.isEmpty()) query.put("wallet_id", filterWalletId);
+        if (!filterMinAmount.isEmpty()) query.put("min_amount", filterMinAmount);
+        if (!filterMaxAmount.isEmpty()) query.put("max_amount", filterMaxAmount);
         return query;
+    }
+
+    private void loadWalletFilterOptions() {
+        apiService.getWallets(bearerToken, new HashMap<>()).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (!response.isSuccessful() || response.body() == null) return;
+                List<Map<String, Object>> items = new ArrayList<>();
+                UiUtils.collectList(response.body(), "wallets", items);
+                walletFilterIds.clear();
+                walletFilterNames.clear();
+                for (Map<String, Object> item : items) {
+                    walletFilterIds.add(parseInt(item.get("wallet_id"), 0));
+                    walletFilterNames.add(String.valueOf(item.get("name")));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) { }
+        });
+    }
+
+    private void showAdvancedFilters() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        form.setPadding(padding, padding, padding, padding);
+
+        EditText from = new EditText(this);
+        from.setHint("Từ ngày (yyyy-MM-dd)");
+        from.setText(filterFrom);
+        UiUtils.attachDatePicker(this, from);
+        form.addView(from);
+        EditText to = new EditText(this);
+        to.setHint("Đến ngày (yyyy-MM-dd)");
+        to.setText(filterTo);
+        UiUtils.attachDatePicker(this, to);
+        form.addView(to);
+
+        EditText min = new EditText(this);
+        min.setHint("Số tiền từ");
+        min.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        min.setText(filterMinAmount);
+        form.addView(min);
+        EditText max = new EditText(this);
+        max.setHint("Số tiền đến");
+        max.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        max.setText(filterMaxAmount);
+        form.addView(max);
+
+        List<String> categoryLabels = new ArrayList<>();
+        categoryLabels.add("Tất cả danh mục");
+        categoryLabels.addAll(categoryNames);
+        Spinner category = new Spinner(this);
+        category.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categoryLabels));
+        int selectedCategory = categoryIds.indexOf(parseInt(filterCategoryId, -1));
+        if (selectedCategory >= 0) category.setSelection(selectedCategory + 1);
+        form.addView(category);
+
+        List<String> walletLabels = new ArrayList<>();
+        walletLabels.add("Tất cả ví");
+        walletLabels.addAll(walletFilterNames);
+        Spinner wallet = new Spinner(this);
+        wallet.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
+        int selectedWallet = walletFilterIds.indexOf(parseInt(filterWalletId, -1));
+        if (selectedWallet >= 0) wallet.setSelection(selectedWallet + 1);
+        form.addView(wallet);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Lọc giao dịch")
+                .setView(form)
+                .setPositiveButton("Áp dụng", (d, which) -> {
+                    filterFrom = from.getText().toString().trim();
+                    filterTo = to.getText().toString().trim();
+                    filterMinAmount = min.getText().toString().trim();
+                    filterMaxAmount = max.getText().toString().trim();
+                    int categoryPosition = category.getSelectedItemPosition();
+                    filterCategoryId = categoryPosition > 0 && categoryPosition <= categoryIds.size()
+                            ? String.valueOf(categoryIds.get(categoryPosition - 1)) : "";
+                    int walletPosition = wallet.getSelectedItemPosition();
+                    filterWalletId = walletPosition > 0 && walletPosition <= walletFilterIds.size()
+                            ? String.valueOf(walletFilterIds.get(walletPosition - 1)) : "";
+                    currentPage = 1;
+                    updateAdvancedFilterLabel();
+                    loadTransactions(true);
+                })
+                .setNeutralButton("Xóa lọc", (d, which) -> {
+                    filterFrom = filterTo = filterMinAmount = filterMaxAmount = "";
+                    filterCategoryId = filterWalletId = "";
+                    currentPage = 1;
+                    updateAdvancedFilterLabel();
+                    loadTransactions(true);
+                })
+                .setNegativeButton("Hủy", null)
+                .create();
+        dialog.show();
+    }
+
+    private void updateAdvancedFilterLabel() {
+        btnAdvancedFilters.setText(hasAdvancedFilters() ? "Lọc nâng cao · Đang bật" : "Lọc nâng cao");
+    }
+
+    private boolean hasAdvancedFilters() {
+        return !filterFrom.isEmpty() || !filterTo.isEmpty() || !filterMinAmount.isEmpty()
+                || !filterMaxAmount.isEmpty() || !filterCategoryId.isEmpty() || !filterWalletId.isEmpty();
     }
 
     /** Đồng bộ offline rồi nạp dữ liệu; nếu mất mạng thì hiển thị bộ nhớ đệm. */
@@ -449,7 +567,8 @@ public class MainActivity extends AppCompatActivity {
                 renderTransactions();
 
                 // Bộ nhớ đệm chỉ lưu trang đầu không lọc để xem được khi offline
-                if (replaceList && currentPage == 1 && "ALL".equals(selectedFilterType) && searchQuery.isEmpty()) {
+                if (replaceList && currentPage == 1 && "ALL".equals(selectedFilterType)
+                        && searchQuery.isEmpty() && !hasAdvancedFilters()) {
                     offline.cacheTransactions(page);
                 }
 
@@ -479,8 +598,9 @@ public class MainActivity extends AppCompatActivity {
     private void showCachedTransactions(String reason) {
         // Truy vấn ngay trên SQLite để bộ lọc và ô tìm kiếm vẫn đúng khi mất mạng
         List<Map<String, Object>> cached = offline.queryCachedTransactions(selectedFilterType, searchQuery, 200);
+        cached.removeIf(tx -> !matchesAdvancedFilters(tx));
         if (cached.isEmpty()) {
-            boolean filtered = !"ALL".equals(selectedFilterType) || !searchQuery.isEmpty();
+            boolean filtered = !"ALL".equals(selectedFilterType) || !searchQuery.isEmpty() || hasAdvancedFilters();
             Toast.makeText(this,
                     filtered
                             ? "Không có giao dịch khớp bộ lọc trong bộ nhớ đệm"
@@ -498,11 +618,23 @@ public class MainActivity extends AppCompatActivity {
 
     /** Mô tả bộ lọc đang áp dụng cho danh sách đọc từ bộ nhớ đệm (rỗng khi không lọc gì). */
     private String offlineFilterLabel() {
-        if ("ALL".equals(selectedFilterType) && searchQuery.isEmpty()) return "";
+        if ("ALL".equals(selectedFilterType) && searchQuery.isEmpty() && !hasAdvancedFilters()) return "";
         String type = "INCOME".equals(selectedFilterType) ? "thu"
                 : "EXPENSE".equals(selectedFilterType) ? "chi" : "tất cả";
         return "\nLọc offline: loại " + type
-                + (searchQuery.isEmpty() ? "" : ", từ khoá \"" + searchQuery + "\"");
+                + (searchQuery.isEmpty() ? "" : ", từ khoá \"" + searchQuery + "\"")
+                + (hasAdvancedFilters() ? ", kèm bộ lọc nâng cao" : "");
+    }
+
+    private boolean matchesAdvancedFilters(Map<String, Object> tx) {
+        String date = String.valueOf(tx.get("transaction_date"));
+        if (!filterFrom.isEmpty() && date.compareTo(filterFrom) < 0) return false;
+        if (!filterTo.isEmpty() && date.compareTo(filterTo) > 0) return false;
+        double amount = parseAmount(tx.get("amount"));
+        if (!filterMinAmount.isEmpty() && amount < parseAmount(filterMinAmount)) return false;
+        if (!filterMaxAmount.isEmpty() && amount > parseAmount(filterMaxAmount)) return false;
+        if (!filterCategoryId.isEmpty() && parseInt(tx.get("category_id"), -1) != parseInt(filterCategoryId, -2)) return false;
+        return filterWalletId.isEmpty() || parseInt(tx.get("wallet_id"), -1) == parseInt(filterWalletId, -2);
     }
 
     private void showSyncState(String text) {
@@ -528,6 +660,13 @@ public class MainActivity extends AppCompatActivity {
         final Spinner spCategory = new Spinner(this);
         spCategory.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categoryNames));
         container.addView(spCategory);
+
+        List<String> walletLabels = new ArrayList<>();
+        walletLabels.add("Ví mặc định");
+        walletLabels.addAll(walletFilterNames);
+        final Spinner spWallet = new Spinner(this);
+        spWallet.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
+        container.addView(spWallet);
 
         final EditText etAmount = new EditText(this);
         receiptAmountField = etAmount;
@@ -585,6 +724,10 @@ public class MainActivity extends AppCompatActivity {
                 payload.put("category_id", categoryIds.get(idx));
                 payload.put("amount", amount);
                 payload.put("type", categoryTypes.get(idx));
+                int walletPosition = spWallet.getSelectedItemPosition();
+                if (walletPosition > 0 && walletPosition <= walletFilterIds.size()) {
+                    payload.put("wallet_id", walletFilterIds.get(walletPosition - 1));
+                }
                 payload.put("note", etNote.getText().toString().trim());
                 payload.put("transaction_date", etDate.getText().toString().trim());
                 // Khoá chống trùng: gửi lại khi đồng bộ offline cũng không tạo giao dịch mới
@@ -598,7 +741,11 @@ public class MainActivity extends AppCompatActivity {
                         if (response.isSuccessful()) {
                             btnSave.setEnabled(true);
                             dialog.dismiss();
-                            showBudgetWarnings(response.body());
+                            if (response.body() != null && Boolean.TRUE.equals(response.body().get("pending_approval"))) {
+                                Toast.makeText(MainActivity.this, "Đã gửi yêu cầu chi, đang chờ chủ ví phê duyệt", Toast.LENGTH_LONG).show();
+                            } else {
+                                showBudgetWarnings(response.body());
+                            }
                             loadTransactions(true);
                             if (statsRow.getVisibility() == View.VISIBLE) {
                                 loadStatsOverview();

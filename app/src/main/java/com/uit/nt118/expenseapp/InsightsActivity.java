@@ -88,6 +88,19 @@ public class InsightsActivity extends BaseActivity {
                     }
                     rows.add(line.toString());
                 }
+                List<Map<String, Object>> changes = new ArrayList<>();
+                UiUtils.collectList(body, "category_changes", changes);
+                if (!changes.isEmpty()) {
+                    rows.add("CHI TĂNG THEO DANH MỤC SO VỚI THÁNG TRƯỚC");
+                    for (Map<String, Object> change : changes) {
+                        String percent = change.get("increase_percent") == null
+                                ? " (tháng trước chưa phát sinh)"
+                                : " (tăng " + change.get("increase_percent") + "%)";
+                        rows.add("↑ " + change.get("name") + ": +" + UiUtils.money(change.get("increase_amount"))
+                                + percent + "\n   Tháng này " + UiUtils.money(change.get("current_amount"))
+                                + " | tháng trước " + UiUtils.money(change.get("previous_amount")));
+                    }
+                }
                 adapter.notifyDataSetChanged();
 
                 Map<String, Object> totals = body.get("totals") instanceof Map
@@ -101,7 +114,7 @@ public class InsightsActivity extends BaseActivity {
                         + " | tiềm năng tiết kiệm/năm: " + UiUtils.money(body.get("annual_savings_potential"));
                 setSummary(summary);
 
-                if (insights.isEmpty()) {
+                if (insights.isEmpty() && changes.isEmpty()) {
                     toast("Tháng này chưa có dữ liệu để gợi ý");
                 }
             }
