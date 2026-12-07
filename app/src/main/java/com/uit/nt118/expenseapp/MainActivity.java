@@ -20,6 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -64,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout statsRow;
     private ProgressBar barSpend;
     private ListView lvTransactions;
-    private Button btnAddTx, btnStats, btnLoadMore, btnLogout, btnAdvancedFilters;
+    private Button btnAddTx, btnSplitBill, btnStats, btnLoadMore, btnLogout, btnAdvancedFilters;
 
     private SessionManager session;
     private OfflineStore offline;
@@ -81,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<String> categoryTypes = new ArrayList<>();
     private final List<Integer> walletFilterIds = new ArrayList<>();
     private final List<String> walletFilterNames = new ArrayList<>();
+    private final List<Boolean> walletFilterShared = new ArrayList<>();
 
     private String selectedFilterType = "ALL";
     private String searchQuery = "";
@@ -141,6 +143,7 @@ public class MainActivity extends AppCompatActivity {
         etSearchTx = mainHeader.findViewById(R.id.etSearchTx);
         btnAdvancedFilters = mainHeader.findViewById(R.id.btnAdvancedFilters);
         btnAddTx = mainHeader.findViewById(R.id.btnAddTx);
+        btnSplitBill = mainHeader.findViewById(R.id.btnSplitBill);
         btnStats = mainHeader.findViewById(R.id.btnStats);
         btnLogout = mainHeader.findViewById(R.id.btnLogout);
         btnLoadMore = listFooter.findViewById(R.id.btnLoadMore);
@@ -159,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
         syncThenLoad();
 
         btnAddTx.setOnClickListener(v -> showAddTransactionDialog());
+        btnSplitBill.setOnClickListener(v -> showSplitBillDialog());
         btnStats.setOnClickListener(v -> loadStatsOverview());
         btnAdvancedFilters.setOnClickListener(v -> showAdvancedFilters());
         btnLoadMore.setOnClickListener(v -> {
@@ -398,9 +402,11 @@ public class MainActivity extends AppCompatActivity {
                 UiUtils.collectList(response.body(), "wallets", items);
                 walletFilterIds.clear();
                 walletFilterNames.clear();
+                walletFilterShared.clear();
                 for (Map<String, Object> item : items) {
                     walletFilterIds.add(parseInt(item.get("wallet_id"), 0));
                     walletFilterNames.add(String.valueOf(item.get("name")));
+                    walletFilterShared.add(Boolean.TRUE.equals(item.get("is_shared")));
                 }
             }
 
@@ -774,6 +780,176 @@ public class MainActivity extends AppCompatActivity {
             receiptNoteField = null;
             receiptDateField = null;
         });
+        dialog.show();
+    }
+
+    /** Tách phần chi của bản thân khỏi các khoản bạn bè nợ lại sau khi thanh toán hóa đơn. */
+    private void showSplitBillDialog() {
+        if (categoryIds.isEmpty()) {
+            loadCategories();
+            toast("Đang tải danh mục, thử lại sau giây lát");
+            return;
+        }
+        if (walletFilterIds.isEmpty()) {
+            loadWalletFilterOptions();
+            toast("Đang tải ví, thử lại sau giây lát");
+            return;
+        }
+
+        List<Integer> expenseCategoryIds = new ArrayList<>();
+        List<String> expenseCategoryNames = new ArrayList<>();
+        for (int i = 0; i < categoryIds.size(); i++) {
+            if ("EXPENSE".equalsIgnoreCase(categoryTypes.get(i))) {
+                expenseCategoryIds.add(categoryIds.get(i));
+                expenseCategoryNames.add(categoryNames.get(i));
+            }
+        }
+        if (expenseCategoryIds.isEmpty()) {
+            toast("Chưa tải được danh mục chi tiêu");
+            return;
+        }
+
+        List<Integer> personalWalletIds = new ArrayList<>();
+        List<String> personalWalletNames = new ArrayList<>();
+        for (int i = 0; i < walletFilterIds.size(); i++) {
+            if (i < walletFilterShared.size() && !walletFilterShared.get(i)) {
+                personalWalletIds.add(walletFilterIds.get(i));
+                personalWalletNames.add(walletFilterNames.get(i));
+            }
+        }
+        if (personalWalletIds.isEmpty()) {
+            toast("Chia hóa đơn cần có ví cá nhân");
+            return;
+        }
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        form.setPadding(padding, padding, padding, padding);
+
+        EditText billName = new EditText(this);
+        billName.setHint("Tên hóa đơn (VD: Ăn tối)");
+        form.addView(billName);
+        EditText total = new EditText(this);
+        total.setHint("Tổng hóa đơn");
+        total.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        form.addView(total);
+
+        Spinner mode = new Spinner(this);
+        mode.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Chia đều", "Chia theo từng món"}));
+        form.addView(mode);
+
+        EditText friends = new EditText(this);
+        friends.setHint("Tên bạn bè, cách nhau bằng dấu phẩy (VD: An, Bình)");
+        friends.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        form.addView(friends);
+
+        EditText items = new EditText(this);
+        items.setHint("Mỗi dòng: người, món, số tiền\nVí dụ: Tôi, Món chính, 100000\nAn, Nước, 30000");
+        items.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        items.setMinLines(3);
+        items.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        form.addView(items);
+        items.setVisibility(View.GONE);
+        mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                items.setVisibility(position == 1 ? View.VISIBLE : View.GONE);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
+
+        Spinner category = new Spinner(this);
+        category.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, expenseCategoryNames));
+        form.addView(category);
+        Spinner wallet = new Spinner(this);
+        wallet.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, personalWalletNames));
+        form.addView(wallet);
+        EditText date = new EditText(this);
+        date.setHint("Ngày hóa đơn (yyyy-MM-dd)");
+        date.setText(UiUtils.today());
+        UiUtils.attachDatePicker(this, date);
+        form.addView(date);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
+        final String clientRef = OfflineStore.newClientRef();
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Chia hóa đơn")
+                .setView(scroll)
+                .setPositiveButton("Lưu", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String title = billName.getText().toString().trim();
+            double totalAmount = parseAmount(total.getText().toString());
+            if (title.isEmpty() || totalAmount <= 0) {
+                toast("Nhập tên hóa đơn và tổng tiền hợp lệ");
+                return;
+            }
+            List<String> participantNames = new ArrayList<>();
+            for (String name : friends.getText().toString().split(",")) {
+                if (!name.trim().isEmpty()) participantNames.add(name.trim());
+            }
+            if (participantNames.isEmpty()) {
+                toast("Nhập tên ít nhất một người bạn");
+                return;
+            }
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("bill_name", title);
+            payload.put("total_amount", totalAmount);
+            payload.put("mode", mode.getSelectedItemPosition() == 0 ? "EQUAL" : "ITEMS");
+            payload.put("participants", participantNames);
+            payload.put("category_id", expenseCategoryIds.get(category.getSelectedItemPosition()));
+            payload.put("wallet_id", personalWalletIds.get(wallet.getSelectedItemPosition()));
+            payload.put("transaction_date", date.getText().toString().trim());
+            payload.put("client_ref", clientRef);
+            if (mode.getSelectedItemPosition() == 1) {
+                List<Map<String, Object>> itemRows = new ArrayList<>();
+                for (String line : items.getText().toString().split("\\r?\\n")) {
+                    if (line.trim().isEmpty()) continue;
+                    String[] parts = line.split(",", 3);
+                    if (parts.length != 3 || parts[0].trim().isEmpty() || parts[1].trim().isEmpty()
+                            || parseAmount(parts[2].trim()) <= 0) {
+                        toast("Mỗi dòng món cần theo mẫu: người, tên món, số tiền");
+                        return;
+                    }
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("person", parts[0].trim());
+                    item.put("label", parts[1].trim());
+                    item.put("amount", parseAmount(parts[2].trim()));
+                    itemRows.add(item);
+                }
+                payload.put("items", itemRows);
+            }
+
+            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            save.setEnabled(false);
+            apiService.createBillSplit(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
+                @Override public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                    if (handleUnauthorized(response)) return;
+                    save.setEnabled(true);
+                    if (!response.isSuccessful() || response.body() == null) {
+                        Toast.makeText(MainActivity.this, "Không chia được hóa đơn: " + ApiClient.errorMessage(response), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<String, Object> result = response.body();
+                    Object loanList = result.get("loans");
+                    int loanCount = loanList instanceof List ? ((List<?>) loanList).size() : 0;
+                    toast("Đã ghi phần của bạn " + UiUtils.money(result.get("my_share"))
+                            + " và " + loanCount + " khoản cho vay");
+                    showBudgetWarnings(result);
+                    dialog.dismiss();
+                    loadTransactions(true);
+                    if (statsRow.getVisibility() == View.VISIBLE) loadStatsOverview();
+                }
+                @Override public void onFailure(Call<Map<String, Object>> call, Throwable error) {
+                    save.setEnabled(true);
+                    Toast.makeText(MainActivity.this, "Không gửi được hóa đơn. Có thể thử lại an toàn.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }));
         dialog.show();
     }
 

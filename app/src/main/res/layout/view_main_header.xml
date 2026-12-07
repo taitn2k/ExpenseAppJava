@@ -189,6 +189,19 @@
         app:backgroundTint="@color/accent"
         app:cornerRadius="15dp" />
 
+    <Button
+        android:id="@+id/btnSplitBill"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Chia hóa đơn"
+        android:textAllCaps="false"
+        android:textColor="@color/text_primary"
+        app:backgroundTint="@color/surface"
+        app:cornerRadius="13dp"
+        app:strokeColor="@color/surface_border"
+        app:strokeWidth="1dp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

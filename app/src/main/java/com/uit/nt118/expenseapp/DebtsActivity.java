@@ -73,6 +73,7 @@ public class DebtsActivity extends BaseActivity {
                             + "\n   Đã trả " + UiUtils.money(debt.get("paid_amount"))
                             + " | còn " + UiUtils.money(debt.get("remaining_amount"))
                             + " (" + debt.get("progress_percent") + "%)"
+                            + (debt.get("note") == null ? "" : "\n   " + debt.get("note"))
                             + "\n   Kỳ " + debt.get("paid_installments") + "/" + debt.get("installment_count")
                             + (debt.get("next_due_date") == null ? "" : " | kỳ tới " + debt.get("next_due_date")
                                 + " - " + UiUtils.money(debt.get("next_payment")))

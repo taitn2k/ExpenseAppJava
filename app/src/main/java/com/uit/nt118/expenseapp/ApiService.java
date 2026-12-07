@@ -209,6 +209,9 @@ public interface ApiService {
     @POST("api/debts")
     Call<Map<String, Object>> createDebt(@Header("Authorization") String bearerToken, @Body Map<String, Object> body);
 
+    @POST("api/debts/split-bill")
+    Call<Map<String, Object>> createBillSplit(@Header("Authorization") String bearerToken, @Body Map<String, Object> body);
+
     @GET("api/debts/{id}")
     Call<Map<String, Object>> getDebt(@Header("Authorization") String bearerToken, @Path("id") int debtId);
 
