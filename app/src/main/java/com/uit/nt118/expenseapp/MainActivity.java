@@ -3,6 +3,7 @@ package com.uit.nt118.expenseapp;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +39,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -48,6 +55,8 @@ import retrofit2.Response;
  * xem được khi offline nhờ bộ nhớ đệm, và mở các màn hình nghiệp vụ mới từ menu.
  */
 public class MainActivity extends AppCompatActivity {
+    private static final int RECEIPT_IMAGE_REQUEST = 721;
+    private EditText receiptAmountField, receiptNoteField, receiptDateField;
 
     private TextView tvWelcome, tvBalance, tvOfflineInfo, tvIncomeValue, tvExpenseValue, tvListCaption;
     private TextView chipAll, chipIncome, chipExpense;
@@ -521,20 +530,33 @@ public class MainActivity extends AppCompatActivity {
         container.addView(spCategory);
 
         final EditText etAmount = new EditText(this);
+        receiptAmountField = etAmount;
         etAmount.setHint("Số tiền (VD: 35000)");
         etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         container.addView(etAmount);
 
         final EditText etNote = new EditText(this);
+        receiptNoteField = etNote;
         etNote.setHint("Ghi chú (VD: Cơm trưa)");
         etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         container.addView(etNote);
 
         final EditText etDate = new EditText(this);
+        receiptDateField = etDate;
         etDate.setHint("Ngày giao dịch (yyyy-MM-dd)");
         etDate.setText(new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date()));
         UiUtils.attachDatePicker(this, etDate);
         container.addView(etDate);
+
+        Button btnScanReceipt = new Button(this);
+        btnScanReceipt.setText("Quét ảnh hóa đơn");
+        btnScanReceipt.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("image/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(intent, "Chọn ảnh hóa đơn"), RECEIPT_IMAGE_REQUEST);
+        });
+        container.addView(btnScanReceipt, 0);
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Thêm giao dịch")
@@ -600,7 +622,88 @@ public class MainActivity extends AppCompatActivity {
                 });
             });
         });
+        dialog.setOnDismissListener(d -> {
+            receiptAmountField = null;
+            receiptNoteField = null;
+            receiptDateField = null;
+        });
         dialog.show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != RECEIPT_IMAGE_REQUEST || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri imageUri = data.getData();
+        try {
+            InputImage image = InputImage.fromFilePath(this, imageUri);
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+                    .addOnSuccessListener(result -> applyReceiptText(result.getText()))
+                    .addOnFailureListener(error -> toast("Không đọc được hóa đơn. Thử ảnh rõ hơn."));
+        } catch (Exception error) {
+            toast("Không mở được ảnh hóa đơn");
+        }
+    }
+
+    /** Điền gợi ý từ OCR vào biểu mẫu; người dùng kiểm tra và lưu giao dịch như bình thường. */
+    private void applyReceiptText(String text) {
+        if (text == null || text.trim().isEmpty() || receiptAmountField == null) {
+            toast("Không tìm thấy nội dung hóa đơn");
+            return;
+        }
+        String[] lines = text.split("\\R");
+        String date = findReceiptDate(text);
+        if (date != null && receiptDateField != null) receiptDateField.setText(date);
+
+        String merchant = "";
+        for (String line : lines) {
+            String candidate = line.trim();
+            if (candidate.length() >= 3 && !candidate.matches(".*\\d{3,}.*")) { merchant = candidate; break; }
+        }
+        if (!merchant.isEmpty() && receiptNoteField != null) receiptNoteField.setText(merchant);
+
+        Double amount = findReceiptAmount(lines);
+        if (amount == null) {
+            toast("Đã đọc hóa đơn nhưng chưa nhận ra tổng tiền; vui lòng nhập số tiền");
+            return;
+        }
+        receiptAmountField.setText(String.valueOf(amount.longValue()));
+        toast("Đã điền thông tin đọc được. Vui lòng kiểm tra trước khi lưu.");
+    }
+
+    private static String findReceiptDate(String text) {
+        Matcher iso = Pattern.compile("\\b(20\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})\\b").matcher(text);
+        if (iso.find()) return String.format(Locale.US, "%04d-%02d-%02d", Integer.parseInt(iso.group(1)), Integer.parseInt(iso.group(2)), Integer.parseInt(iso.group(3)));
+        Matcher local = Pattern.compile("\\b(\\d{1,2})[/-](\\d{1,2})[/-](20\\d{2})\\b").matcher(text);
+        if (local.find()) return String.format(Locale.US, "%04d-%02d-%02d", Integer.parseInt(local.group(3)), Integer.parseInt(local.group(2)), Integer.parseInt(local.group(1)));
+        return null;
+    }
+
+    private static Double findReceiptAmount(String[] lines) {
+        Pattern number = Pattern.compile("(?<!\\d)(\\d[\\d., ]{2,})(?:\\s*(?:đ|vnd))?", Pattern.CASE_INSENSITIVE);
+        for (String line : lines) {
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (!(lower.contains("total") || lower.contains("tổng") || lower.contains("thanh toán") || lower.contains("cộng"))) continue;
+            Matcher m = number.matcher(line);
+            Double last = null;
+            while (m.find()) last = parseReceiptNumber(m.group(1));
+            if (last != null && last > 0) return last;
+        }
+        Double largest = null;
+        for (String line : lines) {
+            Matcher m = number.matcher(line);
+            while (m.find()) {
+                Double value = parseReceiptNumber(m.group(1));
+                if (value != null && value > 0 && (largest == null || value > largest)) largest = value;
+            }
+        }
+        return largest;
+    }
+
+    private static Double parseReceiptNumber(String raw) {
+        String digits = raw.replaceAll("[^0-9]", "");
+        if (digits.length() < 3) return null;
+        try { return Double.parseDouble(digits); } catch (NumberFormatException e) { return null; }
     }
 
     /** Hiển thị cảnh báo ngân sách nếu giao dịch vừa lưu làm chạm ngưỡng hoặc vượt. */

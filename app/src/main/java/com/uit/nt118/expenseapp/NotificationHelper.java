@@ -170,7 +170,9 @@ public final class NotificationHelper {
                     : String.valueOf(item.get("next_run_date"));
             if (recurringId <= 0 || nextRun == null || nextRun.length() < 10) continue;
             nextRun = nextRun.substring(0, 10);
-            if (nextRun.compareTo(today) > 0) continue;
+            String tomorrow = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                    .format(new java.util.Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
+            if (nextRun.compareTo(tomorrow) > 0) continue;
 
             String note = item.get("note") == null ? "" : String.valueOf(item.get("note"));
             String text = item.get("category_name") + " " + UiUtils.money(item.get("amount"))
@@ -178,7 +180,7 @@ public final class NotificationHelper {
                     + (note.isEmpty() ? "" : " (" + note + ")");
 
             postNotification(context, RECURRING_NOTIFICATION_BASE + recurringId,
-                    "Giao dịch định kỳ tới hạn", text);
+                    nextRun.equals(today) ? "Khoản thanh toán đến hạn hôm nay" : "Nhắc khoản thanh toán ngày mai", text);
             posted++;
         }
         return posted;
