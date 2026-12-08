@@ -623,6 +623,15 @@ public class MainActivity extends AppCompatActivity {
         btnToggleBalance.setContentDescription(balanceHidden ? "Hiện số dư" : "Ẩn số dư");
     }
 
+    private int billParticipantCount(String friendNames) {
+        List<String> uniqueNames = new ArrayList<>();
+        for (String name : friendNames.split(",")) {
+            String normalized = name.trim().toLowerCase(Locale.ROOT);
+            if (!normalized.isEmpty() && !uniqueNames.contains(normalized)) uniqueNames.add(normalized);
+        }
+        return uniqueNames.size() + 1;
+    }
+
     private void showCachedTransactions(String reason) {
         // Truy vấn ngay trên SQLite để bộ lọc và ô tìm kiếm vẫn đúng khi mất mạng
         List<Map<String, Object>> cached = offline.queryCachedTransactions(selectedFilterType, searchQuery, 200);
@@ -849,6 +858,13 @@ public class MainActivity extends AppCompatActivity {
         int padding = (int) (16 * getResources().getDisplayMetrics().density);
         form.setPadding(padding, padding, padding, padding);
 
+        TextView payerLabel = new TextView(this);
+        payerLabel.setText("Người thanh toán: " + session.getFullName());
+        payerLabel.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        payerLabel.setTextSize(16);
+        payerLabel.setPadding(0, 0, 0, padding / 2);
+        form.addView(payerLabel);
+
         EditText billName = new EditText(this);
         billName.setHint("Tên hóa đơn (VD: Ăn tối)");
         form.addView(billName);
@@ -867,8 +883,24 @@ public class MainActivity extends AppCompatActivity {
         friends.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         form.addView(friends);
 
+        TextView participantCount = new TextView(this);
+        participantCount.setText("Số người tham gia: 1 (bao gồm người thanh toán)");
+        participantCount.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        participantCount.setTextSize(13);
+        participantCount.setPadding(0, 0, 0, padding / 2);
+        form.addView(participantCount);
+        friends.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                participantCount.setText("Số người tham gia: " + billParticipantCount(s.toString())
+                        + " (bao gồm người thanh toán)");
+            }
+            @Override public void afterTextChanged(Editable editable) { }
+        });
+
         EditText items = new EditText(this);
-        items.setHint("Mỗi dòng: người, món, số tiền\nVí dụ: Tôi, Món chính, 100000\nAn, Nước, 30000");
+        items.setHint("Mỗi dòng: người, món, số tiền\nTôi = " + session.getFullName()
+                + "\nVí dụ: Tôi, Món chính, 100000\nAn, Nước, 30000");
         items.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         items.setMinLines(3);
         items.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
@@ -959,7 +991,8 @@ public class MainActivity extends AppCompatActivity {
                     Map<String, Object> result = response.body();
                     Object loanList = result.get("loans");
                     int loanCount = loanList instanceof List ? ((List<?>) loanList).size() : 0;
-                    toast("Đã ghi phần của bạn " + UiUtils.money(result.get("my_share"))
+                    toast("Người trả: " + session.getFullName() + " · " + (participantNames.size() + 1)
+                            + " người · phần của bạn " + UiUtils.money(result.get("my_share"))
                             + " và " + loanCount + " khoản cho vay");
                     showBudgetWarnings(result);
                     dialog.dismiss();
