@@ -16,6 +16,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.PopupMenu;
@@ -60,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private EditText receiptAmountField, receiptNoteField, receiptDateField;
 
     private TextView tvWelcome, tvBalance, tvOfflineInfo, tvIncomeValue, tvExpenseValue, tvListCaption;
+    private ImageButton btnToggleBalance;
     private TextView chipAll, chipIncome, chipExpense;
     private EditText etSearchTx;
     private LinearLayout statsRow;
@@ -88,6 +90,8 @@ public class MainActivity extends AppCompatActivity {
     private String searchQuery = "";
     private String filterFrom = "", filterTo = "", filterMinAmount = "", filterMaxAmount = "";
     private String filterCategoryId = "", filterWalletId = "";
+    private String currentBalanceText = "0 ₫";
+    private boolean balanceHidden;
 
     private int currentPage = 1;
     private int totalPages = 1;
@@ -131,6 +135,7 @@ public class MainActivity extends AppCompatActivity {
 
         tvWelcome = mainHeader.findViewById(R.id.tvWelcome);
         tvBalance = mainHeader.findViewById(R.id.tvBalance);
+        btnToggleBalance = mainHeader.findViewById(R.id.btnToggleBalance);
         tvOfflineInfo = mainHeader.findViewById(R.id.tvOfflineInfo);
         tvListCaption = mainHeader.findViewById(R.id.tvListCaption);
         statsRow = mainHeader.findViewById(R.id.statsRow);
@@ -149,6 +154,16 @@ public class MainActivity extends AppCompatActivity {
         btnLoadMore = listFooter.findViewById(R.id.btnLoadMore);
 
         tvWelcome.setText("Xin chào, " + session.getFullName());
+        balanceHidden = getSharedPreferences("ui_prefs", MODE_PRIVATE)
+                .getBoolean("balance_hidden_" + session.getUserId(), false);
+        btnToggleBalance.setOnClickListener(v -> {
+            balanceHidden = !balanceHidden;
+            getSharedPreferences("ui_prefs", MODE_PRIVATE).edit()
+                    .putBoolean("balance_hidden_" + session.getUserId(), balanceHidden)
+                    .apply();
+            renderBalance();
+        });
+        renderBalance();
 
         txAdapter = new TransactionAdapter(this, transactionsData);
         lvTransactions.setAdapter(txAdapter);
@@ -556,7 +571,8 @@ public class MainActivity extends AppCompatActivity {
                 Map<String, Object> body = response.body();
                 NumberFormat vndFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
                 double balance = parseAmount(body.get("balance"));
-                tvBalance.setText(vndFormat.format(balance));
+                currentBalanceText = vndFormat.format(balance);
+                renderBalance();
                 tvBalance.setTextColor(ContextCompat.getColor(MainActivity.this,
                         balance < 0 ? R.color.expense : R.color.income));
 
@@ -599,6 +615,12 @@ public class MainActivity extends AppCompatActivity {
         btnLoadMore.setText(currentPage < totalPages
                 ? "Tải thêm (trang " + currentPage + "/" + totalPages + ")"
                 : "Đã hết (" + totalCount + " giao dịch)");
+    }
+
+    private void renderBalance() {
+        tvBalance.setText(balanceHidden ? "••••••••" : currentBalanceText);
+        btnToggleBalance.setImageResource(balanceHidden ? R.drawable.ic_visibility_off : R.drawable.ic_visibility);
+        btnToggleBalance.setContentDescription(balanceHidden ? "Hiện số dư" : "Ẩn số dư");
     }
 
     private void showCachedTransactions(String reason) {
