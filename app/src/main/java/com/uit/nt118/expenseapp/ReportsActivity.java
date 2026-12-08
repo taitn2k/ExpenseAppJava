@@ -7,8 +7,11 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import okhttp3.ResponseBody;
@@ -200,23 +203,38 @@ public class ReportsActivity extends BaseActivity {
 
         StringBuilder text = new StringBuilder();
         text.append("Kỳ này (").append(current.get("from")).append(" -> ").append(current.get("to")).append(")\n");
-        text.append("  Thu ").append(UiUtils.money(current.get("income")))
-                .append(" | Chi ").append(UiUtils.money(current.get("expense")))
-                .append(" | Chênh ").append(UiUtils.money(current.get("net"))).append("\n\n");
+        text.append("  Thu ").append(compareMoney(current.get("income")))
+                .append(" | Chi ").append(compareMoney(current.get("expense")))
+                .append(" | Chênh ").append(compareMoney(current.get("net"))).append("\n\n");
         text.append("Kỳ trước (").append(previous.get("from")).append(" -> ").append(previous.get("to")).append(")\n");
-        text.append("  Thu ").append(UiUtils.money(previous.get("income")))
-                .append(" | Chi ").append(UiUtils.money(previous.get("expense"))).append("\n\n");
-        text.append("Thay đổi: chi ").append(change.get("expense_percent")).append("%(")
-                .append(UiUtils.money(change.get("expense_diff"))).append("), thu ")
-                .append(change.get("income_percent")).append("%\n\n");
+        text.append("  Thu ").append(compareMoney(previous.get("income")))
+                .append(" | Chi ").append(compareMoney(previous.get("expense"))).append("\n\n");
+        text.append("Thay đổi: chi ").append(comparePercent(change.get("expense_percent"))).append(" (")
+                .append(compareMoney(change.get("expense_diff"))).append("), thu ")
+                .append(comparePercent(change.get("income_percent"))).append(" (")
+                .append(compareMoney(change.get("income_diff"))).append(")\n\n");
         text.append("Danh mục biến động mạnh:\n");
         for (Map<String, Object> item : list(body.get("category_changes"))) {
             text.append("  - ").append(item.get("name")).append(": ")
-                    .append(UiUtils.money(item.get("current_amount")))
-                    .append(" so với ").append(UiUtils.money(item.get("previous_amount")))
-                    .append(" (").append(item.get("change_percent")).append("%)\n");
+                    .append(compareMoney(item.get("current_amount")))
+                    .append(" so với ").append(compareMoney(item.get("previous_amount")))
+                    .append(" (").append(comparePercent(item.get("change_percent"))).append(")\n");
         }
         return text.toString();
+    }
+
+    private String compareMoney(Object value) {
+        double amount = 0;
+        if (value instanceof Number) amount = ((Number) value).doubleValue();
+        else if (value != null) {
+            try { amount = Double.parseDouble(String.valueOf(value)); } catch (NumberFormatException ignored) { }
+        }
+        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+        return format.format(amount) + " VND";
+    }
+
+    private String comparePercent(Object value) {
+        return value == null ? "Mới (kỳ trước bằng 0)" : value + "%";
     }
 
     private String renderTop(Map<String, Object> body) {
