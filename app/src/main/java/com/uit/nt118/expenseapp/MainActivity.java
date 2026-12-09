@@ -858,13 +858,6 @@ public class MainActivity extends AppCompatActivity {
         int padding = (int) (16 * getResources().getDisplayMetrics().density);
         form.setPadding(padding, padding, padding, padding);
 
-        TextView payerLabel = new TextView(this);
-        payerLabel.setText("Người thanh toán: " + session.getFullName());
-        payerLabel.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        payerLabel.setTextSize(16);
-        payerLabel.setPadding(0, 0, 0, padding / 2);
-        form.addView(payerLabel);
-
         EditText billName = new EditText(this);
         billName.setHint("Tên hóa đơn (VD: Ăn tối)");
         form.addView(billName);
@@ -883,6 +876,18 @@ public class MainActivity extends AppCompatActivity {
         friends.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         form.addView(friends);
 
+        TextView payerLabel = new TextView(this);
+        payerLabel.setText("Người thanh toán hóa đơn");
+        payerLabel.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        payerLabel.setTextSize(14);
+        form.addView(payerLabel);
+        Spinner payer = new Spinner(this);
+        List<String> payerOptions = new ArrayList<>();
+        payerOptions.add("Tôi (" + session.getFullName() + ")");
+        ArrayAdapter<String> payerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, payerOptions);
+        payer.setAdapter(payerAdapter);
+        form.addView(payer);
+
         TextView participantCount = new TextView(this);
         participantCount.setText("Số người tham gia: 1 (bao gồm người thanh toán)");
         participantCount.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
@@ -894,6 +899,24 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 participantCount.setText("Số người tham gia: " + billParticipantCount(s.toString())
                         + " (bao gồm người thanh toán)");
+                String selectedPayer = payer.getSelectedItem() == null ? "" : String.valueOf(payer.getSelectedItem());
+                payerOptions.clear();
+                payerOptions.add("Tôi (" + session.getFullName() + ")");
+                for (String rawName : s.toString().split(",")) {
+                    String name = rawName.trim();
+                    if (name.isEmpty() || name.equalsIgnoreCase("Tôi") || name.equalsIgnoreCase("Toi")) continue;
+                    boolean exists = false;
+                    for (int i = 1; i < payerOptions.size(); i++) {
+                        if (payerOptions.get(i).equalsIgnoreCase(name)) { exists = true; break; }
+                    }
+                    if (!exists) payerOptions.add(name);
+                }
+                payerAdapter.notifyDataSetChanged();
+                int selected = 0;
+                for (int i = 1; i < payerOptions.size(); i++) {
+                    if (payerOptions.get(i).equalsIgnoreCase(selectedPayer)) { selected = i; break; }
+                }
+                payer.setSelection(selected);
             }
             @Override public void afterTextChanged(Editable editable) { }
         });
@@ -955,6 +978,7 @@ public class MainActivity extends AppCompatActivity {
             payload.put("total_amount", totalAmount);
             payload.put("mode", mode.getSelectedItemPosition() == 0 ? "EQUAL" : "ITEMS");
             payload.put("participants", participantNames);
+            payload.put("payer", payer.getSelectedItemPosition() == 0 ? "Tôi" : String.valueOf(payer.getSelectedItem()));
             payload.put("category_id", expenseCategoryIds.get(category.getSelectedItemPosition()));
             payload.put("wallet_id", personalWalletIds.get(wallet.getSelectedItemPosition()));
             payload.put("transaction_date", date.getText().toString().trim());
@@ -991,9 +1015,15 @@ public class MainActivity extends AppCompatActivity {
                     Map<String, Object> result = response.body();
                     Object loanList = result.get("loans");
                     int loanCount = loanList instanceof List ? ((List<?>) loanList).size() : 0;
-                    toast("Người trả: " + session.getFullName() + " · " + (participantNames.size() + 1)
-                            + " người · phần của bạn " + UiUtils.money(result.get("my_share"))
-                            + " và " + loanCount + " khoản cho vay");
+                    String payerName = String.valueOf(result.getOrDefault("payer", "Tôi"));
+                    if ("Tôi".equalsIgnoreCase(payerName) || "Toi".equalsIgnoreCase(payerName)) {
+                        toast("Người trả: " + session.getFullName() + " · " + (participantNames.size() + 1)
+                                + " người · phần của bạn " + UiUtils.money(result.get("my_share"))
+                                + " và " + loanCount + " khoản cho vay");
+                    } else {
+                        toast("Người trả: " + payerName + " · " + (participantNames.size() + 1)
+                                + " người · bạn nợ " + payerName + " " + UiUtils.money(result.get("my_share")));
+                    }
                     showBudgetWarnings(result);
                     dialog.dismiss();
                     loadTransactions(true);
