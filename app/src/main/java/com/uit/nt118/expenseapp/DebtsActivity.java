@@ -39,7 +39,7 @@ public class DebtsActivity extends BaseActivity {
         addAction("Thêm khoản nợ / cho vay", v -> showCreateDialog());
         addAction("Mô phỏng trả nợ (avalanche / snowball)", v -> showPayoffDialog());
         addAction("Xem lịch trả nợ", v -> pickDebt("Chọn khoản nợ để xem lịch trả", this::showSchedule));
-        addAction("Ghi nhận trả nợ", v -> pickDebt("Chọn khoản nợ để trả", this::showPayDialog));
+        addAction("Ghi nhận trả nợ", v -> pickDebt("Chọn khoản nợ đang hoạt động để trả", this::showPayDialog, true));
 
         load();
     }
@@ -50,36 +50,39 @@ public class DebtsActivity extends BaseActivity {
 
     private void load() {
         setLoading(true);
-        api.getDebts(bearerToken, new HashMap<>()).enqueue(new Callback<Map<String, Object>>() {
+        loadDebtPage(1, new ArrayList<>());
+    }
+
+    private void loadDebtPage(int page, List<Map<String, Object>> loaded) {
+        Map<String, String> query = new HashMap<>();
+        query.put("page", String.valueOf(page));
+        query.put("limit", "100");
+        api.getDebts(bearerToken, query).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                setLoading(false);
                 if (handleUnauthorized(response)) return;
                 if (!response.isSuccessful() || response.body() == null) {
+                    setLoading(false);
                     showApiError("Không tải được khoản nợ", response);
                     return;
                 }
                 Map<String, Object> body = response.body();
-                UiUtils.collectList(body, "debts", debts);
-
-                rows.clear();
-                for (Map<String, Object> debt : debts) {
-                    boolean lent = "LENT".equals(String.valueOf(debt.get("direction")));
-                    String status = String.valueOf(debt.get("status"));
-                    rows.add((lent ? "[CHO VAY] " : "[ĐI VAY] ") + debt.get("counterparty")
-                            + (Boolean.TRUE.equals(debt.get("overdue")) ? " [QUÁ HẠN]" : "")
-                            + "\n   Gốc " + UiUtils.money(debt.get("principal"))
-                            + " | lãi " + debt.get("interest_rate") + "%/năm (" + debt.get("interest_type") + ")"
-                            + "\n   Đã trả " + UiUtils.money(debt.get("paid_amount"))
-                            + " | còn " + UiUtils.money(debt.get("remaining_amount"))
-                            + " (" + debt.get("progress_percent") + "%)"
-                            + (debt.get("note") == null ? "" : "\n   " + debt.get("note"))
-                            + "\n   Kỳ " + debt.get("paid_installments") + "/" + debt.get("installment_count")
-                            + (debt.get("next_due_date") == null ? "" : " | kỳ tới " + debt.get("next_due_date")
-                                + " - " + UiUtils.money(debt.get("next_payment")))
-                            + " | " + status);
+                Object debtPage = body.get("debts");
+                if (debtPage instanceof List) {
+                    for (Object item : (List<?>) debtPage) {
+                        if (item instanceof Map) loaded.add((Map<String, Object>) item);
+                    }
                 }
-                adapter.notifyDataSetChanged();
+                int totalPages = UiUtils.parseInt(body.get("total_pages"), page);
+                if (page < totalPages) {
+                    loadDebtPage(page + 1, loaded);
+                    return;
+                }
+
+                setLoading(false);
+                debts.clear();
+                debts.addAll(loaded);
+                renderDebtSections();
 
                 Map<String, Object> totals = body.get("totals") instanceof Map
                         ? (Map<String, Object>) body.get("totals") : new HashMap<>();
@@ -94,18 +97,62 @@ public class DebtsActivity extends BaseActivity {
         });
     }
 
+    private void renderDebtSections() {
+        List<Map<String, Object>> active = new ArrayList<>();
+        List<Map<String, Object>> history = new ArrayList<>();
+        for (Map<String, Object> debt : debts) {
+            if ("CLOSED".equals(String.valueOf(debt.get("status")))) history.add(debt);
+            else active.add(debt);
+        }
+
+        rows.clear();
+        rows.add("━━ ĐANG HOẠT ĐỘNG · " + active.size() + " KHOẢN ━━");
+        if (active.isEmpty()) rows.add("Chưa có khoản vay hoặc cho vay đang mở.");
+        for (Map<String, Object> debt : active) rows.add(formatDebt(debt));
+
+        rows.add("━━ LỊCH SỬ ĐÃ TẤT TOÁN · " + history.size() + " KHOẢN ━━");
+        if (history.isEmpty()) rows.add("Chưa có khoản nào được tất toán.");
+        for (Map<String, Object> debt : history) rows.add(formatDebt(debt));
+        adapter.notifyDataSetChanged();
+    }
+
+    private String formatDebt(Map<String, Object> debt) {
+        boolean lent = "LENT".equals(String.valueOf(debt.get("direction")));
+        String status = String.valueOf(debt.get("status"));
+        return (lent ? "[CHO VAY] " : "[ĐI VAY] ") + debt.get("counterparty")
+                + (Boolean.TRUE.equals(debt.get("overdue")) ? " [QUÁ HẠN]" : "")
+                + "\n   Gốc " + UiUtils.money(debt.get("principal"))
+                + " | lãi " + debt.get("interest_rate") + "%/năm (" + debt.get("interest_type") + ")"
+                + "\n   Đã trả " + UiUtils.money(debt.get("paid_amount"))
+                + " | còn " + UiUtils.money(debt.get("remaining_amount"))
+                + " (" + debt.get("progress_percent") + "%)"
+                + (debt.get("note") == null ? "" : "\n   " + debt.get("note"))
+                + "\n   Kỳ " + debt.get("paid_installments") + "/" + debt.get("installment_count")
+                + (debt.get("next_due_date") == null ? "" : " | kỳ tới " + debt.get("next_due_date")
+                    + " - " + UiUtils.money(debt.get("next_payment")))
+                + " | " + status;
+    }
+
     private void pickDebt(String title, DebtAction action) {
-        if (debts.isEmpty()) {
-            toast("Chưa có khoản nợ nào");
+        pickDebt(title, action, false);
+    }
+
+    private void pickDebt(String title, DebtAction action, boolean activeOnly) {
+        List<Map<String, Object>> candidates = new ArrayList<>();
+        for (Map<String, Object> debt : debts) {
+            if (!activeOnly || "OPEN".equals(String.valueOf(debt.get("status")))) candidates.add(debt);
+        }
+        if (candidates.isEmpty()) {
+            toast(activeOnly ? "Không có khoản đang hoạt động để trả" : "Chưa có khoản nợ nào");
             return;
         }
         List<String> labels = new ArrayList<>();
-        for (Map<String, Object> debt : debts) {
+        for (Map<String, Object> debt : candidates) {
             labels.add(debt.get("counterparty") + " - " + UiUtils.money(debt.get("remaining_amount")));
         }
         new AlertDialog.Builder(this)
                 .setTitle(title)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> action.run(debts.get(which)))
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> action.run(candidates.get(which)))
                 .setNegativeButton("Hủy", null)
                 .show();
     }
@@ -238,7 +285,7 @@ public class DebtsActivity extends BaseActivity {
                 LinearLayout container = dialogContainer();
 
                 final EditText etAmount = new EditText(DebtsActivity.this);
-                etAmount.setHint("Số tiền trả (" + debt.get("next_payment") + " là kỳ tới)");
+                etAmount.setHint("Số tiền trả (còn " + UiUtils.money(debt.get("remaining_amount")) + ")");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 container.addView(etAmount);
 
@@ -283,8 +330,12 @@ public class DebtsActivity extends BaseActivity {
                                             if (response.isSuccessful() && response.body() != null) {
                                                 Map<String, Object> split = response.body().get("split") instanceof Map
                                                         ? (Map<String, Object>) response.body().get("split") : new HashMap<>();
+                                                Map<String, Object> updatedDebt = response.body().get("debt") instanceof Map
+                                                        ? (Map<String, Object>) response.body().get("debt") : new HashMap<>();
+                                                String settled = "CLOSED".equals(String.valueOf(updatedDebt.get("status")))
+                                                        ? " · Đã tất toán, chuyển vào lịch sử" : "";
                                                 toast("Đã ghi nhận: lãi " + UiUtils.money(split.get("interest_part"))
-                                                        + ", gốc " + UiUtils.money(split.get("principal_part")));
+                                                        + ", gốc " + UiUtils.money(split.get("principal_part")) + settled);
                                                 load();
                                             } else {
                                                 showApiError("Không ghi nhận được", response);
