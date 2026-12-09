@@ -30,6 +30,12 @@ public class LoginActivity extends AppCompatActivity {
         OfflineBanner.attach(this);
 
         session = new SessionManager(this);
+        // Giữ đăng nhập sau khi người dùng đóng rồi mở lại ứng dụng.
+        if (session.hasSession()) {
+            startActivity(new Intent(LoginActivity.this, MainActivity.class));
+            finish();
+            return;
+        }
 
         etFullName = findViewById(R.id.etFullName);
         etEmail = findViewById(R.id.etEmail);
