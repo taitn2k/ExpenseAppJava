@@ -27,6 +27,12 @@
             android:exported="false" />
 
         <activity
+            android:name=".MoreActivity"
+            android:exported="false"
+            android:label="Thêm tính năng"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".ForgotPasswordActivity"
             android:exported="false"
             android:label="Quên mật khẩu"

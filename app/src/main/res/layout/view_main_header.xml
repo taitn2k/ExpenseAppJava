@@ -203,54 +203,19 @@
             android:textColor="@color/text_primary" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnAddTx"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp"
-        android:text="＋  Thêm giao dịch"
-        android:textAllCaps="false"
-        android:textColor="@color/on_accent"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        app:backgroundTint="@color/accent"
-        app:cornerRadius="15dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnSplitBill"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:paddingTop="11dp"
-            android:paddingBottom="11dp"
-            android:text="Chia hóa đơn"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/surface"
-            app:cornerRadius="13dp"
-            app:strokeColor="@color/surface_border"
-            app:strokeWidth="1dp" />
+        android:layout_marginTop="10dp"
+        android:orientation="vertical">
 
         <Button
             android:id="@+id/btnStats"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
             android:paddingTop="11dp"
             android:paddingBottom="11dp"
-            android:text="📊  Thống kê"
+            android:text="Xem tóm tắt thu / chi"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"
             android:textSize="13sp"

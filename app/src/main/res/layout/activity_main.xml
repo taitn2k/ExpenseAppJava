@@ -52,15 +52,35 @@
         android:layout_height="1dp"
         android:background="@color/divider" />
 
-    <ListView
-        android:id="@+id/lvTransactions"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="10dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="8dp" />
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/lvTransactions"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:clipToPadding="false"
+            android:paddingBottom="76dp"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabQuickAdd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="20dp"
+            android:contentDescription="Thêm giao dịch hoặc chia hóa đơn"
+            android:src="@drawable/ic_add"
+            android:tint="@color/on_accent"
+            app:backgroundTint="@color/accent"
+            app:elevation="8dp"
+            app:fabSize="normal" />
+    </FrameLayout>
+
+    <include layout="@layout/view_bottom_navigation" />
 </LinearLayout>

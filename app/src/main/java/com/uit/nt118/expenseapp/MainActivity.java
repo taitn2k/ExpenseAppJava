@@ -30,6 +30,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+
 import java.text.NumberFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -67,7 +69,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout statsRow;
     private ProgressBar barSpend;
     private ListView lvTransactions;
-    private Button btnAddTx, btnSplitBill, btnStats, btnLoadMore, btnAdvancedFilters;
+    private Button btnStats, btnLoadMore, btnAdvancedFilters;
 
     private SessionManager session;
     private OfflineStore offline;
@@ -147,8 +149,6 @@ public class MainActivity extends AppCompatActivity {
         chipExpense = mainHeader.findViewById(R.id.chipExpense);
         etSearchTx = mainHeader.findViewById(R.id.etSearchTx);
         btnAdvancedFilters = mainHeader.findViewById(R.id.btnAdvancedFilters);
-        btnAddTx = mainHeader.findViewById(R.id.btnAddTx);
-        btnSplitBill = mainHeader.findViewById(R.id.btnSplitBill);
         btnStats = mainHeader.findViewById(R.id.btnStats);
         btnLoadMore = listFooter.findViewById(R.id.btnLoadMore);
 
@@ -175,8 +175,7 @@ public class MainActivity extends AppCompatActivity {
         loadWalletFilterOptions();
         syncThenLoad();
 
-        btnAddTx.setOnClickListener(v -> showAddTransactionDialog());
-        btnSplitBill.setOnClickListener(v -> showSplitBillDialog());
+        findViewById(R.id.fabQuickAdd).setOnClickListener(this::showQuickAddMenu);
         btnStats.setOnClickListener(v -> loadStatsOverview());
         btnAdvancedFilters.setOnClickListener(v -> showAdvancedFilters());
         btnLoadMore.setOnClickListener(v -> {
@@ -215,6 +214,20 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnOverflow).setOnClickListener(this::showMainMenu);
+        BottomNavigationView navigation = findViewById(R.id.bottomNavigation);
+        navigation.setSelectedItemId(R.id.nav_home);
+        navigation.setOnItemSelectedListener(item -> {
+            Class<?> destination;
+            if (item.getItemId() == R.id.nav_home) return true;
+            if (item.getItemId() == R.id.nav_reports) destination = ReportsActivity.class;
+            else if (item.getItemId() == R.id.nav_wallets) destination = WalletsActivity.class;
+            else if (item.getItemId() == R.id.nav_more) destination = MoreActivity.class;
+            else return false;
+            Intent intent = new Intent(MainActivity.this, destination);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            return true;
+        });
     }
 
     // ---------------------------------------------------------------- Menu
@@ -227,45 +240,20 @@ public class MainActivity extends AppCompatActivity {
         popup.show();
     }
 
+    /** FAB nhóm thao tác tạo giao dịch để trang chủ giữ được không gian cho danh sách. */
+    private void showQuickAddMenu(View anchor) {
+        new AlertDialog.Builder(this)
+                .setTitle("Tạo mới")
+                .setItems(new String[]{"Thêm giao dịch", "Chia hóa đơn"}, (dialog, which) -> {
+                    if (which == 0) showAddTransactionDialog();
+                    else showSplitBillDialog();
+                })
+                .show();
+    }
+
     private boolean handleMenuAction(int id) {
-        if (id == R.id.menu_insights) {
-            startActivity(new Intent(this, InsightsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_wallets) {
-            startActivity(new Intent(this, WalletsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_calendar) {
-            startActivity(new Intent(this, FinancialCalendarActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_net_worth) {
-            startActivity(new Intent(this, NetWorthActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_budgets) {
-            startActivity(new Intent(this, BudgetsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_recurring) {
-            startActivity(new Intent(this, RecurringActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_debts) {
-            startActivity(new Intent(this, DebtsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_goals) {
-            startActivity(new Intent(this, GoalsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_reports) {
-            startActivity(new Intent(this, ReportsActivity.class));
-            return true;
-        }
-        if (id == R.id.menu_sync) {
-            syncThenLoad();
+        if (id == R.id.menu_more) {
+            startActivity(new Intent(this, MoreActivity.class));
             return true;
         }
         if (id == R.id.menu_settings) {

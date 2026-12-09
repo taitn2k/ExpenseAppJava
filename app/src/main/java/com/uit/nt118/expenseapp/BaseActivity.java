@@ -3,12 +3,15 @@ package com.uit.nt118.expenseapp;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import retrofit2.Response;
 
@@ -40,7 +43,43 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.setContentView(layoutResID);
         UiUtils.applySystemBarInsets(findViewById(android.R.id.content));
         OfflineBanner.attach(this);
+        attachBottomNavigation();
         wireBackButton();
+    }
+
+    /** Thanh điều hướng cấp cao dùng chung cho các màn hình nghiệp vụ. */
+    private void attachBottomNavigation() {
+        View content = findViewById(android.R.id.content);
+        if (!(content instanceof ViewGroup) || ((ViewGroup) content).getChildCount() == 0) return;
+        View rootView = ((ViewGroup) content).getChildAt(0);
+        if (!(rootView instanceof LinearLayout)) return;
+        LinearLayout root = (LinearLayout) rootView;
+        if (root.getOrientation() != LinearLayout.VERTICAL || root.findViewById(R.id.bottomNavigation) != null) return;
+
+        View navigation = getLayoutInflater().inflate(R.layout.view_bottom_navigation, root, false);
+        root.addView(navigation, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        BottomNavigationView bottom = navigation.findViewById(R.id.bottomNavigation);
+        int selected = this instanceof ReportsActivity ? R.id.nav_reports
+                : this instanceof WalletsActivity ? R.id.nav_wallets
+                : this instanceof MoreActivity ? R.id.nav_more : R.id.nav_more;
+        bottom.setSelectedItemId(selected);
+        bottom.setOnItemSelectedListener(item -> navigateBottomTab(item.getItemId()));
+    }
+
+    private boolean navigateBottomTab(int itemId) {
+        Class<?> destination;
+        if (itemId == R.id.nav_home) destination = MainActivity.class;
+        else if (itemId == R.id.nav_reports) destination = ReportsActivity.class;
+        else if (itemId == R.id.nav_wallets) destination = WalletsActivity.class;
+        else if (itemId == R.id.nav_more) destination = MoreActivity.class;
+        else return false;
+
+        if (destination.isInstance(this)) return true;
+        Intent intent = new Intent(this, destination);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        return true;
     }
 
     /** Nút "Quay lại" ở thanh tiêu đề: đưa người dùng về trang trước. */
