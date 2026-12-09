@@ -166,31 +166,42 @@
         android:textSize="11sp"
         android:visibility="gone" />
 
-    <EditText
-        android:id="@+id/etSearchTx"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_input"
-        android:hint="Tìm kiếm ghi chú, danh mục, ví hoặc thành viên…"
-        android:imeOptions="actionSearch"
-        android:inputType="text|textCapSentences"
-        android:maxLines="1"
-        android:paddingStart="12dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="12dp"
-        android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted"
-        android:textSize="14sp" />
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/btnAdvancedFilters"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Lọc nâng cao"
-        android:textAllCaps="false" />
+        <EditText
+            android:id="@+id/etSearchTx"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_input"
+            android:hint="Tìm ghi chú, danh mục, ví…"
+            android:imeOptions="actionSearch"
+            android:inputType="text|textCapSentences"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_muted"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnAdvancedFilters"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_btn_outline"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="Lọc"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/btnAddTx"
@@ -207,33 +218,21 @@
         app:backgroundTint="@color/accent"
         app:cornerRadius="15dp" />
 
-    <Button
-        android:id="@+id/btnSplitBill"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Chia hóa đơn"
-        android:textAllCaps="false"
-        android:textColor="@color/text_primary"
-        app:backgroundTint="@color/surface"
-        app:cornerRadius="13dp"
-        app:strokeColor="@color/surface_border"
-        app:strokeWidth="1dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/btnStats"
+            android:id="@+id/btnSplitBill"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:paddingTop="14dp"
-            android:paddingBottom="14dp"
-            android:text="📊  Thống kê"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
+            android:text="Chia hóa đơn"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"
             android:textSize="13sp"
@@ -244,22 +243,21 @@
             app:strokeWidth="1dp" />
 
         <Button
-            android:id="@+id/btnLogout"
-            android:layout_width="wrap_content"
+            android:id="@+id/btnStats"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="9dp"
-            android:paddingStart="18dp"
-            android:paddingTop="14dp"
-            android:paddingEnd="18dp"
-            android:paddingBottom="14dp"
-            android:text="Thoát"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
+            android:text="📊  Thống kê"
             android:textAllCaps="false"
-            android:textColor="@color/expense"
+            android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:textStyle="bold"
             app:backgroundTint="@color/surface"
             app:cornerRadius="13dp"
-            app:strokeColor="@color/expense_border"
+            app:strokeColor="@color/surface_border"
             app:strokeWidth="1dp" />
     </LinearLayout>
 

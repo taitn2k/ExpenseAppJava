@@ -33,4 +33,7 @@
     <item
         android:id="@+id/menu_settings"
         android:title="Cài đặt" />
+    <item
+        android:id="@+id/menu_logout"
+        android:title="Đăng xuất" />
 </menu>

@@ -67,7 +67,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout statsRow;
     private ProgressBar barSpend;
     private ListView lvTransactions;
-    private Button btnAddTx, btnSplitBill, btnStats, btnLoadMore, btnLogout, btnAdvancedFilters;
+    private Button btnAddTx, btnSplitBill, btnStats, btnLoadMore, btnAdvancedFilters;
 
     private SessionManager session;
     private OfflineStore offline;
@@ -150,7 +150,6 @@ public class MainActivity extends AppCompatActivity {
         btnAddTx = mainHeader.findViewById(R.id.btnAddTx);
         btnSplitBill = mainHeader.findViewById(R.id.btnSplitBill);
         btnStats = mainHeader.findViewById(R.id.btnStats);
-        btnLogout = mainHeader.findViewById(R.id.btnLogout);
         btnLoadMore = listFooter.findViewById(R.id.btnLoadMore);
 
         tvWelcome.setText("Xin chào, " + session.getFullName());
@@ -215,7 +214,6 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
 
-        btnLogout.setOnClickListener(v -> logout());
         findViewById(R.id.btnOverflow).setOnClickListener(this::showMainMenu);
     }
 
@@ -272,6 +270,10 @@ public class MainActivity extends AppCompatActivity {
         }
         if (id == R.id.menu_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
+            return true;
+        }
+        if (id == R.id.menu_logout) {
+            logout();
             return true;
         }
         return false;

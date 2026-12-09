@@ -138,14 +138,49 @@ public abstract class BaseActivity extends AppCompatActivity {
         button.setBackgroundResource(R.drawable.bg_btn_outline);
         button.setBackgroundTintList(null);
         button.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        params.topMargin = (int) (8 * getResources().getDisplayMetrics().density);
-        button.setLayoutParams(params);
         button.setOnClickListener(listener);
-        container.addView(button);
+        int gap = (int) (6 * getResources().getDisplayMetrics().density);
+        LinearLayout row = container;
+        if (container.getOrientation() == LinearLayout.VERTICAL) {
+            if (container.getChildCount() == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                container.addView(row);
+            } else {
+                row = (LinearLayout) container.getChildAt(container.getChildCount() - 1);
+                if (row.getChildCount() >= 2) {
+                    row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT);
+                    rowParams.topMargin = gap;
+                    container.addView(row, rowParams);
+                } else if (row.getChildCount() == 1) {
+                    View previous = row.getChildAt(0);
+                    LinearLayout.LayoutParams previousParams = new LinearLayout.LayoutParams(0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                    previousParams.setMarginEnd(gap);
+                    previous.setLayoutParams(previousParams);
+                }
+            }
+            boolean paired = row.getChildCount() > 0;
+            button.setMinWidth(paired ? 0 : (int) (132 * getResources().getDisplayMetrics().density));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    paired ? 0 : LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    paired ? 1f : 0f);
+            if (paired) params.setMarginEnd(gap);
+            row.addView(button, params);
+        } else {
+            button.setMinWidth((int) (132 * getResources().getDisplayMetrics().density));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginEnd(gap);
+            button.setLayoutParams(params);
+            container.addView(button);
+        }
         return button;
     }
 
