@@ -7,6 +7,12 @@
         android:id="@+id/menu_wallets"
         android:title="Ví &amp; tài khoản" />
     <item
+        android:id="@+id/menu_calendar"
+        android:title="Lịch tài chính" />
+    <item
+        android:id="@+id/menu_net_worth"
+        android:title="Tài sản ròng" />
+    <item
         android:id="@+id/menu_budgets"
         android:title="Ngân sách" />
     <item

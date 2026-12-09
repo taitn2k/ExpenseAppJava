@@ -238,6 +238,14 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, WalletsActivity.class));
             return true;
         }
+        if (id == R.id.menu_calendar) {
+            startActivity(new Intent(this, FinancialCalendarActivity.class));
+            return true;
+        }
+        if (id == R.id.menu_net_worth) {
+            startActivity(new Intent(this, NetWorthActivity.class));
+            return true;
+        }
         if (id == R.id.menu_budgets) {
             startActivity(new Intent(this, BudgetsActivity.class));
             return true;

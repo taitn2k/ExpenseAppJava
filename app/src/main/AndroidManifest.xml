@@ -39,6 +39,18 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".FinancialCalendarActivity"
+            android:exported="false"
+            android:label="Lịch tài chính"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".NetWorthActivity"
+            android:exported="false"
+            android:label="Tài sản ròng"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".InsightsActivity"
             android:exported="false"
             android:label="Gợi ý thông minh"
