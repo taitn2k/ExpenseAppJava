@@ -103,6 +103,9 @@ public interface ApiService {
     @DELETE("api/wallets/{id}")
     Call<Map<String, Object>> archiveWallet(@Header("Authorization") String bearerToken, @Path("id") int walletId);
 
+    @DELETE("api/wallets/{id}/history")
+    Call<Map<String, Object>> deleteWalletAndHistory(@Header("Authorization") String bearerToken, @Path("id") int walletId);
+
     @POST("api/wallets/transfer")
     Call<Map<String, Object>> transferBetweenWallets(@Header("Authorization") String bearerToken, @Body Map<String, Object> body);
 

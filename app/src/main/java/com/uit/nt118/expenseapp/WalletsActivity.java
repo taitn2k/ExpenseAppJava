@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -54,7 +55,7 @@ public class WalletsActivity extends BaseActivity {
 
         ((ListView) findViewById(R.id.lvItems)).setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < wallets.size()) {
-                confirmArchive(position);
+                showWalletActions(position);
             }
         });
 
@@ -678,6 +679,87 @@ public class WalletsActivity extends BaseActivity {
                         }))
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private void showWalletActions(int position) {
+        Map<String, Object> wallet = wallets.get(position);
+        if (!"OWNER".equalsIgnoreCase(String.valueOf(wallet.get("my_role")))) {
+            toast("Chỉ chủ ví mới có thể lưu trữ hoặc xóa ví");
+            return;
+        }
+        boolean shared = Boolean.TRUE.equals(wallet.get("is_shared"));
+        String[] actions = shared
+                ? new String[]{"Lưu trữ ví (giữ lịch sử)"}
+                : new String[]{"Lưu trữ ví (giữ lịch sử)", "Xóa ví và toàn bộ lịch sử"};
+        new AlertDialog.Builder(this)
+                .setTitle(String.valueOf(wallet.get("name")))
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) confirmArchive(position);
+                    else confirmDeleteHistory(position);
+                })
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
+    private void confirmDeleteHistory(int position) {
+        Map<String, Object> wallet = wallets.get(position);
+        int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
+        String walletName = String.valueOf(wallet.get("name"));
+
+        LinearLayout content = dialogContainer();
+        TextView warning = new TextView(this);
+        warning.setText("Thao tác này không thể hoàn tác. Ví và toàn bộ giao dịch, chuyển khoản, sổ cái, chia hóa đơn và khoản nợ sinh từ ví, lịch sử trả nợ qua ví, đóng góp mục tiêu, ngân sách, lịch giao dịch, yêu cầu duyệt, bộ nhớ đệm và thao tác offline liên quan sẽ bị xóa.\n\nNhập chính xác tên ví để xác nhận:");
+        content.addView(warning);
+        EditText confirmationName = new EditText(this);
+        confirmationName.setHint(walletName);
+        confirmationName.setSingleLine(true);
+        content.addView(confirmationName);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Xóa ví và lịch sử vĩnh viễn")
+                .setView(content)
+                .setPositiveButton("Xóa vĩnh viễn", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            Button deleteButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            deleteButton.setEnabled(false);
+            confirmationName.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    deleteButton.setEnabled(walletName.equals(s.toString().trim()));
+                }
+                @Override public void afterTextChanged(android.text.Editable editable) { }
+            });
+            deleteButton.setOnClickListener(button -> {
+                deleteButton.setEnabled(false);
+                api.deleteWalletAndHistory(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+                    @Override
+                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                        if (handleUnauthorized(response)) return;
+                        if (!response.isSuccessful() || response.body() == null) {
+                            deleteButton.setEnabled(true);
+                            showApiError("Không xóa được ví", response);
+                            return;
+                        }
+                        if (offline != null) offline.clearWalletHistory(walletId);
+                        Map<String, Object> deleted = response.body().get("deleted") instanceof Map
+                                ? (Map<String, Object>) response.body().get("deleted") : new HashMap<>();
+                        toast("Đã xóa ví và lịch sử: " + deleted.getOrDefault("transactions", 0)
+                                + " giao dịch, " + deleted.getOrDefault("debts", 0) + " khoản nợ");
+                        dialog.dismiss();
+                        loadWallets();
+                    }
+
+                    @Override
+                    public void onFailure(Call<Map<String, Object>> call, Throwable error) {
+                        deleteButton.setEnabled(true);
+                        showNetworkError("Không kết nối được", error);
+                    }
+                });
+            });
+        });
+        dialog.show();
     }
 
     private LinearLayout dialogContainer() {

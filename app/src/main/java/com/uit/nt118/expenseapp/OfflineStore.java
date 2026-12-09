@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Iterator;
 import java.util.UUID;
 
 /**
@@ -233,6 +234,69 @@ public class OfflineStore extends SQLiteOpenHelper {
         db.delete("pending_ops", null, null);
         db.delete("cache_transactions", null, null);
         db.delete("cache_meta", null, null);
+    }
+
+    /** Xoá bộ nhớ đệm và thao tác chờ đồng bộ có tham chiếu tới ví đã bị xoá. */
+    public void clearWalletHistory(int walletId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            List<String> cachedRefs = new ArrayList<>();
+            Cursor cached = db.query("cache_transactions", new String[]{"client_ref", "payload"}, null, null, null, null, null);
+            try {
+                while (cached.moveToNext()) {
+                    try {
+                        if (referencesWallet(new JSONObject(cached.getString(1)), walletId)) cachedRefs.add(cached.getString(0));
+                    } catch (JSONException ignored) { }
+                }
+            } finally {
+                cached.close();
+            }
+            for (String ref : cachedRefs) db.delete("cache_transactions", "client_ref = ?", new String[]{ref});
+
+            List<Long> pendingIds = new ArrayList<>();
+            Cursor pending = db.query("pending_ops", new String[]{"id", "payload"}, null, null, null, null, null);
+            try {
+                while (pending.moveToNext()) {
+                    try {
+                        if (referencesWallet(new JSONObject(pending.getString(1)), walletId)) pendingIds.add(pending.getLong(0));
+                    } catch (JSONException ignored) { }
+                }
+            } finally {
+                pending.close();
+            }
+            for (Long id : pendingIds) db.delete("pending_ops", "id = ?", new String[]{String.valueOf(id)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static boolean referencesWallet(JSONObject object, int walletId) throws JSONException {
+        Iterator<String> keys = object.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            Object value = object.opt(key);
+            if (("wallet_id".equals(key) || "from_wallet_id".equals(key) || "to_wallet_id".equals(key))
+                    && matchesWallet(value, walletId)) return true;
+            if (value instanceof JSONObject && referencesWallet((JSONObject) value, walletId)) return true;
+            if (value instanceof JSONArray) {
+                JSONArray items = (JSONArray) value;
+                for (int i = 0; i < items.length(); i++) {
+                    Object item = items.opt(i);
+                    if (item instanceof JSONObject && referencesWallet((JSONObject) item, walletId)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesWallet(Object value, int walletId) {
+        if (value instanceof Number) return ((Number) value).intValue() == walletId;
+        if (value instanceof String) {
+            try { return Integer.parseInt((String) value) == walletId; } catch (NumberFormatException ignored) { }
+        }
+        return false;
     }
 
     private static Map<String, Object> jsonToMap(JSONObject json) {
