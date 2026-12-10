@@ -135,6 +135,13 @@
     },
     {
       "dependsOn": [],
+      "id": "app.src.main.res.color",
+      "paths": [
+        "app/src/main/res/color"
+      ]
+    },
+    {
+      "dependsOn": [],
       "id": "app.src.main.res.drawable",
       "paths": [
         "app/src/main/res/drawable"
@@ -268,7 +275,7 @@
       ]
     }
   ],
-  "revision": 15,
+  "revision": 16,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

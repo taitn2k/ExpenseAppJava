@@ -216,18 +216,23 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnOverflow).setOnClickListener(this::showMainMenu);
         BottomNavigationView navigation = findViewById(R.id.bottomNavigation);
         navigation.setSelectedItemId(R.id.nav_home);
-        navigation.setOnItemSelectedListener(item -> {
-            Class<?> destination;
-            if (item.getItemId() == R.id.nav_home) return true;
-            if (item.getItemId() == R.id.nav_reports) destination = ReportsActivity.class;
-            else if (item.getItemId() == R.id.nav_wallets) destination = WalletsActivity.class;
-            else if (item.getItemId() == R.id.nav_more) destination = MoreActivity.class;
-            else return false;
-            Intent intent = new Intent(MainActivity.this, destination);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            return true;
-        });
+        navigation.setOnItemSelectedListener(item -> navigateToTab(item.getItemId()));
+        // Chạm lại tab Trang chủ khi đang ở trang chủ: không điều hướng nhưng vẫn phải được xử lý.
+        navigation.setOnItemReselectedListener(item -> navigateToTab(item.getItemId()));
+    }
+
+    /** Mở màn hình của tab cấp cao; tab Trang chủ chính là màn hình này nên chỉ cần giữ chỉ báo. */
+    private boolean navigateToTab(int itemId) {
+        Class<?> destination;
+        if (itemId == R.id.nav_home) return true;
+        if (itemId == R.id.nav_reports) destination = ReportsActivity.class;
+        else if (itemId == R.id.nav_wallets) destination = WalletsActivity.class;
+        else if (itemId == R.id.nav_more) destination = MoreActivity.class;
+        else return false;
+        Intent intent = new Intent(this, destination);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        return true;
     }
 
     // ---------------------------------------------------------------- Menu
@@ -302,6 +307,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Quay lại dashboard bằng nút Quay lại: chỉ báo tab phải trở về "Trang chủ" như màn hình đang xem.
+        BottomNavigationView navigation = findViewById(R.id.bottomNavigation);
+        if (navigation != null && navigation.getSelectedItemId() != R.id.nav_home) {
+            navigation.setSelectedItemId(R.id.nav_home);
+        }
         // Quay lại từ màn hình khác: nạp lại số dư và giao dịch (ví/ngân sách có thể vừa đổi)
         if (session != null && session.hasSession()) {
             loadTransactions(true);

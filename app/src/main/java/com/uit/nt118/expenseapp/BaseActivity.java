@@ -27,6 +27,9 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected String bearerToken;
     protected SyncManager syncManager;
 
+    /** setSelectedItemId() cũng kích hoạt listener: trong lúc đồng bộ chỉ báo tab thì không được điều hướng. */
+    private boolean syncingBottomNavigation;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,6 +52,8 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     /** Thanh điều hướng cấp cao dùng chung cho các màn hình nghiệp vụ. */
     private void attachBottomNavigation() {
+        // Màn hình trước khi đăng nhập (quên mật khẩu...) không có tab nào để điều hướng.
+        if (session == null || !session.hasSession()) return;
         View content = findViewById(android.R.id.content);
         if (!(content instanceof ViewGroup) || ((ViewGroup) content).getChildCount() == 0) return;
         View rootView = ((ViewGroup) content).getChildAt(0);
@@ -60,14 +65,37 @@ public abstract class BaseActivity extends AppCompatActivity {
         root.addView(navigation, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         BottomNavigationView bottom = navigation.findViewById(R.id.bottomNavigation);
-        int selected = this instanceof ReportsActivity ? R.id.nav_reports
-                : this instanceof WalletsActivity ? R.id.nav_wallets
-                : this instanceof MoreActivity ? R.id.nav_more : R.id.nav_more;
-        bottom.setSelectedItemId(selected);
         bottom.setOnItemSelectedListener(item -> navigateBottomTab(item.getItemId()));
+        // Chạm lại đúng tab đang tô sáng vẫn phải mở màn hình của tab đó: Material chỉ gọi listener
+        // "selected" khi tab đổi, nên thiếu listener này thì tab đang sáng sẽ không phản hồi.
+        bottom.setOnItemReselectedListener(item -> navigateBottomTab(item.getItemId()));
+        syncBottomNavigation(bottom);
+    }
+
+    /** Tab cấp cao mà màn hình hiện tại thuộc về: màn hình con giữ tab của nhóm mình. */
+    private int bottomNavSelectedItem() {
+        if (this instanceof ReportsActivity) return R.id.nav_reports;
+        if (this instanceof WalletsActivity) return R.id.nav_wallets;
+        return R.id.nav_more;
+    }
+
+    /**
+     * Đưa chỉ báo tab về đúng tab của màn hình đang xem. Quay lại bằng nút Quay lại không đi qua
+     * thanh tab nên chỉ báo có thể còn giữ tab của màn hình trước.
+     */
+    private void syncBottomNavigation(BottomNavigationView bottom) {
+        int selected = bottomNavSelectedItem();
+        if (bottom.getSelectedItemId() == selected) return;
+        syncingBottomNavigation = true;
+        try {
+            bottom.setSelectedItemId(selected);
+        } finally {
+            syncingBottomNavigation = false;
+        }
     }
 
     private boolean navigateBottomTab(int itemId) {
+        if (syncingBottomNavigation) return true;
         Class<?> destination;
         if (itemId == R.id.nav_home) destination = MainActivity.class;
         else if (itemId == R.id.nav_reports) destination = ReportsActivity.class;
@@ -149,6 +177,15 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onStop() {
         ConnectivityMonitor.of(this).removeListener(connectivityListener);
         super.onStop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BottomNavigationView bottom = findViewById(R.id.bottomNavigation);
+        if (bottom != null) {
+            syncBottomNavigation(bottom);
+        }
     }
 
     /** Màn hình con ghi đè khi cần nạp lại dữ liệu sau khi mạng trở lại. */

@@ -1,3 +1,5 @@
+<!-- Biểu đồ cột: ba cột rời nhau. Không vẽ thêm khung bao quanh vì khung và cột cùng chiều
+     vòng (fillType mặc định là nonZero) sẽ bị tô đặc thành một ô vuông. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M5,3h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2M7,14h2v5H7zM11,9h2v10h-2zM15,6h2v13h-2z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M5,9.2h3V19H5zM10.6,5h2.8v14h-2.8zM16.2,13H19v6h-2.8z" />
 </vector>
