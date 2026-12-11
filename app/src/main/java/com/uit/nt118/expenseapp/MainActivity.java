@@ -245,16 +245,7 @@ public class MainActivity extends AppCompatActivity {
         popup.show();
     }
 
-    /** Đặt màu chữ và background cho EditText theo thiết kế app (bg_input + text_primary/hint text_muted). */
-    private void styleDialogEditText(EditText et) {
-        et.setBackgroundResource(R.drawable.bg_input);
-        et.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-    }
-
-    /** Đặt background cho Spinner theo thiết kế app (bg_input). */
-    private void styleDialogSpinner(Spinner sp) {
-        sp.setBackgroundResource(R.drawable.bg_input);
-    }
+    // Style helpers moved to UiUtils (styleDialogEditText, styleDialogSpinner, dialogContainer)
 
     /** FAB nhóm thao tác tạo giao dịch để trang chủ giữ được không gian cho danh sách. */
     private void showQuickAddMenu(View anchor) {
@@ -452,33 +443,31 @@ public class MainActivity extends AppCompatActivity {
     private void showAdvancedFilters() {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
-        form.setPadding(padding, padding, padding, padding);
 
         EditText from = new EditText(this);
         from.setHint("Từ ngày (yyyy-MM-dd)");
         from.setText(filterFrom);
         UiUtils.attachDatePicker(this, from);
-        styleDialogEditText(from);
+        UiUtils.styleDialogEditText(this, from);
         form.addView(from);
         EditText to = new EditText(this);
         to.setHint("Đến ngày (yyyy-MM-dd)");
         to.setText(filterTo);
         UiUtils.attachDatePicker(this, to);
-        styleDialogEditText(to);
+        UiUtils.styleDialogEditText(this, to);
         form.addView(to);
 
         EditText min = new EditText(this);
         min.setHint("Số tiền từ");
         min.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         min.setText(filterMinAmount);
-        styleDialogEditText(min);
+        UiUtils.styleDialogEditText(this, min);
         form.addView(min);
         EditText max = new EditText(this);
         max.setHint("Số tiền đến");
         max.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         max.setText(filterMaxAmount);
-        styleDialogEditText(max);
+        UiUtils.styleDialogEditText(this, max);
         form.addView(max);
 
         List<String> categoryLabels = new ArrayList<>();
@@ -488,7 +477,7 @@ public class MainActivity extends AppCompatActivity {
         category.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categoryLabels));
         int selectedCategory = categoryIds.indexOf(parseInt(filterCategoryId, -1));
         if (selectedCategory >= 0) category.setSelection(selectedCategory + 1);
-        styleDialogSpinner(category);
+        UiUtils.styleDialogSpinner(this, category);
         form.addView(category);
 
         List<String> walletLabels = new ArrayList<>();
@@ -498,7 +487,7 @@ public class MainActivity extends AppCompatActivity {
         wallet.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
         int selectedWallet = walletFilterIds.indexOf(parseInt(filterWalletId, -1));
         if (selectedWallet >= 0) wallet.setSelection(selectedWallet + 1);
-        styleDialogSpinner(wallet);
+        UiUtils.styleDialogSpinner(this, wallet);
         form.addView(wallet);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -714,14 +703,11 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
+        LinearLayout container = UiUtils.dialogContainer(this);
 
         final Spinner spCategory = new Spinner(this);
         spCategory.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categoryNames));
-        styleDialogSpinner(spCategory);
+        UiUtils.styleDialogSpinner(this, spCategory);
         container.addView(spCategory);
 
         List<String> walletLabels = new ArrayList<>();
@@ -729,21 +715,21 @@ public class MainActivity extends AppCompatActivity {
         walletLabels.addAll(walletFilterNames);
         final Spinner spWallet = new Spinner(this);
         spWallet.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
-        styleDialogSpinner(spWallet);
+        UiUtils.styleDialogSpinner(this, spWallet);
         container.addView(spWallet);
 
         final EditText etAmount = new EditText(this);
         receiptAmountField = etAmount;
         etAmount.setHint("Số tiền (VD: 35000)");
         etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        styleDialogEditText(etAmount);
+        UiUtils.styleDialogEditText(this, etAmount);
         container.addView(etAmount);
 
         final EditText etNote = new EditText(this);
         receiptNoteField = etNote;
         etNote.setHint("Ghi chú (VD: Cơm trưa)");
         etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        styleDialogEditText(etNote);
+        UiUtils.styleDialogEditText(this, etNote);
         container.addView(etNote);
 
         final EditText etDate = new EditText(this);
@@ -751,7 +737,7 @@ public class MainActivity extends AppCompatActivity {
         etDate.setHint("Ngày giao dịch (yyyy-MM-dd)");
         etDate.setText(new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date()));
         UiUtils.attachDatePicker(this, etDate);
-        styleDialogEditText(etDate);
+        UiUtils.styleDialogEditText(this, etDate);
         container.addView(etDate);
 
         Button btnScanReceipt = new Button(this);
@@ -883,31 +869,28 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
-        form.setPadding(padding, padding, padding, padding);
+        LinearLayout form = UiUtils.dialogContainer(this);
 
         EditText billName = new EditText(this);
         billName.setHint("Tên hóa đơn (VD: Ăn tối)");
-        styleDialogEditText(billName);
+        UiUtils.styleDialogEditText(this, billName);
         form.addView(billName);
         EditText total = new EditText(this);
         total.setHint("Tổng hóa đơn");
         total.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        styleDialogEditText(total);
+        UiUtils.styleDialogEditText(this, total);
         form.addView(total);
 
         Spinner mode = new Spinner(this);
         mode.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"Chia đều", "Chia theo từng món"}));
-        styleDialogSpinner(mode);
+        UiUtils.styleDialogSpinner(this, mode);
         form.addView(mode);
 
         EditText friends = new EditText(this);
         friends.setHint("Tên bạn bè, cách nhau bằng dấu phẩy (VD: An, Bình)");
         friends.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        styleDialogEditText(friends);
+        UiUtils.styleDialogEditText(this, friends);
         form.addView(friends);
 
         TextView payerLabel = new TextView(this);
@@ -926,7 +909,8 @@ public class MainActivity extends AppCompatActivity {
         participantCount.setText("Số người tham gia: 1 (bao gồm người thanh toán)");
         participantCount.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
         participantCount.setTextSize(13);
-        participantCount.setPadding(0, 0, 0, padding / 2);
+        int halfPadding = (int) (8 * getResources().getDisplayMetrics().density);
+        participantCount.setPadding(0, 0, 0, halfPadding);
         form.addView(participantCount);
         friends.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

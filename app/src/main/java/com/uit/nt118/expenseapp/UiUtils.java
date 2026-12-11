@@ -6,6 +6,8 @@ import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -128,6 +130,44 @@ public final class UiUtils {
         }
         //noinspection deprecation
         return manager.getActiveNetworkInfo() != null && manager.getActiveNetworkInfo().isConnected();
+    }
+
+    public static LinearLayout dialogContainer(Context context) {
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int p = (int) (20 * context.getResources().getDisplayMetrics().density);
+        container.setPadding(p, p / 2, p, p / 2);
+        return container;
+    }
+
+    public static void styleDialogEditText(Context context, EditText editText) {
+        editText.setBackgroundResource(R.drawable.bg_input);
+        editText.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        editText.setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_muted));
+        int padH = (int) (16 * context.getResources().getDisplayMetrics().density);
+        int padV = (int) (12 * context.getResources().getDisplayMetrics().density);
+        editText.setPadding(padH, padV, padH, padV);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        int marginV = (int) (8 * context.getResources().getDisplayMetrics().density);
+        params.setMargins(0, marginV, 0, marginV);
+        editText.setLayoutParams(params);
+    }
+
+    public static void styleDialogSpinner(Context context, android.widget.Spinner spinner) {
+        spinner.setBackgroundResource(R.drawable.bg_input);
+        int padH = (int) (16 * context.getResources().getDisplayMetrics().density);
+        int padV = (int) (12 * context.getResources().getDisplayMetrics().density);
+        spinner.setPadding(padH, padV, padH, padV);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        int marginV = (int) (8 * context.getResources().getDisplayMetrics().density);
+        params.setMargins(0, marginV, 0, marginV);
+        spinner.setLayoutParams(params);
     }
 
     /**

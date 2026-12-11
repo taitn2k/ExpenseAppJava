@@ -107,15 +107,17 @@ public class WalletsActivity extends BaseActivity {
     }
 
     private void showCreateWalletDialog() {
-        LinearLayout container = dialogContainer();
+        LinearLayout container = UiUtils.dialogContainer(WalletsActivity.this);
 
-        final EditText etName = new EditText(this);
+        final EditText etName = new EditText(WalletsActivity.this);
         etName.setHint("Tên ví (VD: Ví ngân hàng Vietcombank)");
+        UiUtils.styleDialogEditText(WalletsActivity.this, etName);
         container.addView(etName);
 
-        final Spinner spType = new Spinner(this);
-        spType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+        final Spinner spType = new Spinner(WalletsActivity.this);
+        spType.setAdapter(new ArrayAdapter<>(WalletsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"CASH - Tiền mặt", "BANK - Ngân hàng", "EWALLET - Ví điện tử", "CREDIT - Thẻ tín dụng", "SAVINGS - Tiết kiệm", "OTHER - Khác"}));
+        UiUtils.styleDialogSpinner(WalletsActivity.this, spType);
         container.addView(spType);
 
         final EditText etOpening = new EditText(this);
@@ -173,15 +175,17 @@ public class WalletsActivity extends BaseActivity {
                             + UiUtils.money(wallet.get("balance")));
                 }
 
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(WalletsActivity.this);
                 final Spinner spFrom = new Spinner(WalletsActivity.this);
                 spFrom.setAdapter(new ArrayAdapter<>(WalletsActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
+                UiUtils.styleDialogSpinner(WalletsActivity.this, spFrom);
                 container.addView(label("Ví nguồn"));
                 container.addView(spFrom);
 
                 final Spinner spTo = new Spinner(WalletsActivity.this);
                 spTo.setAdapter(new ArrayAdapter<>(WalletsActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
                 spTo.setSelection(1);
+                UiUtils.styleDialogSpinner(WalletsActivity.this, spTo);
                 container.addView(label("Ví đích"));
                 container.addView(spTo);
 
@@ -435,11 +439,12 @@ public class WalletsActivity extends BaseActivity {
     private void showPickWalletForThreshold() {
         chooseWallet("Chọn ví để đặt ngưỡng duyệt", true, wallet -> {
             int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
-            EditText threshold = new EditText(this);
+            EditText threshold = new EditText(WalletsActivity.this);
             threshold.setHint("Số tiền (0 để tắt)");
             threshold.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
             threshold.setText(String.valueOf(wallet.get("approval_threshold") == null ? 0 : wallet.get("approval_threshold")));
-            new AlertDialog.Builder(this)
+            UiUtils.styleDialogEditText(WalletsActivity.this, threshold);
+            new AlertDialog.Builder(WalletsActivity.this)
                     .setTitle("Duyệt chi từ ngưỡng trở lên")
                     .setMessage("Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.")
                     .setView(threshold)
@@ -575,12 +580,13 @@ public class WalletsActivity extends BaseActivity {
 
     /** Thêm thành viên theo email rồi mở lại danh sách để thấy ngay kết quả. */
     private void showAddMemberDialog(final int walletId, final String walletName) {
-        final EditText etEmail = new EditText(this);
+        final EditText etEmail = new EditText(WalletsActivity.this);
         etEmail.setHint("Email thành viên gia đình");
         etEmail.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
 
-        LinearLayout container = dialogContainer();
+        LinearLayout container = UiUtils.dialogContainer(WalletsActivity.this);
         container.addView(label("Ví: " + walletName));
+        UiUtils.styleDialogEditText(WalletsActivity.this, etEmail);
         container.addView(etEmail);
 
         new AlertDialog.Builder(this)
@@ -706,13 +712,14 @@ public class WalletsActivity extends BaseActivity {
         int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
         String walletName = String.valueOf(wallet.get("name"));
 
-        LinearLayout content = dialogContainer();
-        TextView warning = new TextView(this);
+        LinearLayout content = UiUtils.dialogContainer(WalletsActivity.this);
+        TextView warning = new TextView(WalletsActivity.this);
         warning.setText("Thao tác này không thể hoàn tác. Ví và toàn bộ giao dịch, chuyển khoản, sổ cái, chia hóa đơn và khoản nợ sinh từ ví, lịch sử trả nợ qua ví, đóng góp mục tiêu, ngân sách, lịch giao dịch, yêu cầu duyệt, bộ nhớ đệm và thao tác offline liên quan sẽ bị xóa.\n\nNhập chính xác tên ví để xác nhận:");
         content.addView(warning);
-        EditText confirmationName = new EditText(this);
+        EditText confirmationName = new EditText(WalletsActivity.this);
         confirmationName.setHint(walletName);
         confirmationName.setSingleLine(true);
+        UiUtils.styleDialogEditText(WalletsActivity.this, confirmationName);
         content.addView(confirmationName);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -762,13 +769,7 @@ public class WalletsActivity extends BaseActivity {
         dialog.show();
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+// dialogContainer moved to UiUtils
 
     /**
      * Đối chiếu số dư: nhập số dư thực tế, xem trước mức lệch (dry_run) rồi mới ghi
@@ -788,18 +789,21 @@ public class WalletsActivity extends BaseActivity {
                     labels.add(wallet.get("name") + " - sổ sách " + UiUtils.money(wallet.get("balance")));
                 }
 
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(WalletsActivity.this);
                 final Spinner spWallet = new Spinner(WalletsActivity.this);
                 spWallet.setAdapter(new ArrayAdapter<>(WalletsActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
+                UiUtils.styleDialogSpinner(WalletsActivity.this, spWallet);
                 container.addView(spWallet);
 
                 final EditText etActual = new EditText(WalletsActivity.this);
                 etActual.setHint("Số dư thực tế đang có");
                 etActual.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(WalletsActivity.this, etActual);
                 container.addView(etActual);
 
                 final EditText etNote = new EditText(WalletsActivity.this);
                 etNote.setHint("Ghi chú (bỏ trống = tự sinh)");
+                UiUtils.styleDialogEditText(WalletsActivity.this, etNote);
                 container.addView(etNote);
 
                 new AlertDialog.Builder(WalletsActivity.this)

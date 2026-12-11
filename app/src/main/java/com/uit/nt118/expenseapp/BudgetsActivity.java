@@ -148,24 +148,28 @@ public class BudgetsActivity extends BaseActivity {
                     labels.add(String.valueOf(category.get("name")));
                 }
 
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(BudgetsActivity.this);
                 final Spinner spCategory = new Spinner(BudgetsActivity.this);
                 spCategory.setAdapter(new ArrayAdapter<>(BudgetsActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
+                UiUtils.styleDialogSpinner(BudgetsActivity.this, spCategory);
                 container.addView(spCategory);
 
                 final EditText etAmount = new EditText(BudgetsActivity.this);
                 etAmount.setHint("Hạn mức (VD: 2000000)");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(BudgetsActivity.this, etAmount);
                 container.addView(etAmount);
 
                 final Spinner spPeriod = new Spinner(BudgetsActivity.this);
                 spPeriod.setAdapter(new ArrayAdapter<>(BudgetsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                         new String[]{"MONTHLY", "WEEKLY", "QUARTERLY", "YEARLY"}));
+                UiUtils.styleDialogSpinner(BudgetsActivity.this, spPeriod);
                 container.addView(spPeriod);
 
                 final EditText etThreshold = new EditText(BudgetsActivity.this);
                 etThreshold.setHint("Ngưỡng cảnh báo % (mặc định 80)");
                 etThreshold.setInputType(InputType.TYPE_CLASS_NUMBER);
+                UiUtils.styleDialogEditText(BudgetsActivity.this, etThreshold);
                 container.addView(etThreshold);
 
                 final CheckBox cbRollover = new CheckBox(BudgetsActivity.this);
@@ -248,13 +252,7 @@ public class BudgetsActivity extends BaseActivity {
                 .show();
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+    // dialogContainer moved to UiUtils
 
     /** Ngân sách chuyển tiếp: phần chưa dùng của nhiều kỳ trước cộng dồn vào kỳ đang xem. */
     private void showEnvelopes() {

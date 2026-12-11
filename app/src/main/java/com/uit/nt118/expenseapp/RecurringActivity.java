@@ -98,34 +98,40 @@ public class RecurringActivity extends BaseActivity {
                     labels.add(category.get("name") + " (" + category.get("type") + ")");
                 }
 
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(RecurringActivity.this);
                 final Spinner spCategory = new Spinner(RecurringActivity.this);
                 spCategory.setAdapter(new ArrayAdapter<>(RecurringActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
+                UiUtils.styleDialogSpinner(RecurringActivity.this, spCategory);
                 container.addView(spCategory);
 
                 final EditText etAmount = new EditText(RecurringActivity.this);
                 etAmount.setHint("Số tiền mỗi kỳ");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(RecurringActivity.this, etAmount);
                 container.addView(etAmount);
 
                 final Spinner spFrequency = new Spinner(RecurringActivity.this);
                 spFrequency.setAdapter(new ArrayAdapter<>(RecurringActivity.this, android.R.layout.simple_spinner_dropdown_item,
                         new String[]{"MONTHLY", "WEEKLY", "DAILY", "YEARLY"}));
+                UiUtils.styleDialogSpinner(RecurringActivity.this, spFrequency);
                 container.addView(spFrequency);
 
                 final EditText etInterval = new EditText(RecurringActivity.this);
                 etInterval.setHint("Lặp lại mỗi ... kỳ (mặc định 1)");
                 etInterval.setInputType(InputType.TYPE_CLASS_NUMBER);
+                UiUtils.styleDialogEditText(RecurringActivity.this, etInterval);
                 container.addView(etInterval);
 
                 final EditText etStart = new EditText(RecurringActivity.this);
                 etStart.setHint("Ngày bắt đầu (yyyy-MM-dd)");
                 etStart.setText(UiUtils.today());
                 UiUtils.attachDatePicker(RecurringActivity.this, etStart);
+                UiUtils.styleDialogEditText(RecurringActivity.this, etStart);
                 container.addView(etStart);
 
                 final EditText etNote = new EditText(RecurringActivity.this);
                 etNote.setHint("Ghi chú (VD: Tiền trọ)");
+                UiUtils.styleDialogEditText(RecurringActivity.this, etNote);
                 container.addView(etNote);
 
                 new AlertDialog.Builder(RecurringActivity.this)
@@ -269,11 +275,5 @@ public class RecurringActivity extends BaseActivity {
         });
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+    // dialogContainer moved to UiUtils
 }

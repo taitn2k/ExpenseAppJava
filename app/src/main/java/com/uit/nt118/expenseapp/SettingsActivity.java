@@ -163,15 +163,17 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void showChangePasswordDialog() {
-        LinearLayout container = dialogContainer();
-        final EditText etCurrent = new EditText(this);
+        LinearLayout container = UiUtils.dialogContainer(SettingsActivity.this);
+        final EditText etCurrent = new EditText(SettingsActivity.this);
         etCurrent.setHint("Mật khẩu hiện tại");
         etCurrent.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        UiUtils.styleDialogEditText(SettingsActivity.this, etCurrent);
         container.addView(etCurrent);
 
-        final EditText etNew = new EditText(this);
+        final EditText etNew = new EditText(SettingsActivity.this);
         etNew.setHint("Mật khẩu mới (>= 4 ký tự)");
         etNew.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        UiUtils.styleDialogEditText(SettingsActivity.this, etNew);
         container.addView(etNew);
 
         new AlertDialog.Builder(this)
@@ -254,6 +256,7 @@ public class SettingsActivity extends BaseActivity {
                     etRate.setHint("Tỷ giá mới (1 " + currency.get("code") + " = ? VND)");
                     etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                     etRate.setText(String.valueOf(currency.get("rate_to_vnd")));
+                    UiUtils.styleDialogEditText(SettingsActivity.this, etRate);
 
                     new AlertDialog.Builder(SettingsActivity.this)
                             .setTitle("Cập nhật tỷ giá " + currency.get("code"))
@@ -413,13 +416,7 @@ public class SettingsActivity extends BaseActivity {
         }
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+// dialogContainer moved to UiUtils
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> castMap(Object value) {

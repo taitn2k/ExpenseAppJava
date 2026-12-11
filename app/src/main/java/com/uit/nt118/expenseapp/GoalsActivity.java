@@ -86,15 +86,17 @@ public class GoalsActivity extends BaseActivity {
         LookupLoader.loadWallets(api, bearerToken, new LookupLoader.ItemsCallback() {
             @Override
             public void onLoaded(List<Map<String, Object>> wallets) {
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(GoalsActivity.this);
 
                 final EditText etName = new EditText(GoalsActivity.this);
                 etName.setHint("Tên mục tiêu (VD: Mua laptop)");
+                UiUtils.styleDialogEditText(GoalsActivity.this, etName);
                 container.addView(etName);
 
                 final EditText etTarget = new EditText(GoalsActivity.this);
                 etTarget.setHint("Số tiền cần tiết kiệm");
                 etTarget.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(GoalsActivity.this, etTarget);
                 container.addView(etTarget);
 
                 final List<String> walletLabels = new ArrayList<>();
@@ -104,11 +106,13 @@ public class GoalsActivity extends BaseActivity {
                 }
                 final Spinner spWallet = new Spinner(GoalsActivity.this);
                 spWallet.setAdapter(new ArrayAdapter<>(GoalsActivity.this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
+                UiUtils.styleDialogSpinner(GoalsActivity.this, spWallet);
                 container.addView(spWallet);
 
                 final EditText etDate = new EditText(GoalsActivity.this);
                 etDate.setHint("Ngày mục tiêu (yyyy-MM-dd, có thể bỏ trống)");
                 UiUtils.attachDatePicker(GoalsActivity.this, etDate);
+                UiUtils.styleDialogEditText(GoalsActivity.this, etDate);
                 container.addView(etDate);
 
                 new AlertDialog.Builder(GoalsActivity.this)
@@ -183,11 +187,12 @@ public class GoalsActivity extends BaseActivity {
         LookupLoader.loadWallets(api, bearerToken, new LookupLoader.ItemsCallback() {
             @Override
             public void onLoaded(List<Map<String, Object>> wallets) {
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(GoalsActivity.this);
 
                 final EditText etAmount = new EditText(GoalsActivity.this);
                 etAmount.setHint("Số tiền nạp");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(GoalsActivity.this, etAmount);
                 container.addView(etAmount);
 
                 final List<String> walletLabels = new ArrayList<>();
@@ -196,6 +201,7 @@ public class GoalsActivity extends BaseActivity {
                 }
                 final Spinner spWallet = new Spinner(GoalsActivity.this);
                 spWallet.setAdapter(new ArrayAdapter<>(GoalsActivity.this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
+                UiUtils.styleDialogSpinner(GoalsActivity.this, spWallet);
                 container.addView(spWallet);
 
                 new AlertDialog.Builder(GoalsActivity.this)
@@ -247,11 +253,5 @@ public class GoalsActivity extends BaseActivity {
         });
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+    // dialogContainer moved to UiUtils
 }

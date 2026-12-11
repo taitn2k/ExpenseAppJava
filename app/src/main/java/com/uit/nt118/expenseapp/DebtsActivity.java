@@ -158,41 +158,48 @@ public class DebtsActivity extends BaseActivity {
     }
 
     private void showCreateDialog() {
-        LinearLayout container = dialogContainer();
+        LinearLayout container = UiUtils.dialogContainer(DebtsActivity.this);
 
-        final EditText etCounterparty = new EditText(this);
+        final EditText etCounterparty = new EditText(DebtsActivity.this);
         etCounterparty.setHint("Tên người vay / cho vay");
+        UiUtils.styleDialogEditText(DebtsActivity.this, etCounterparty);
         container.addView(etCounterparty);
 
-        final Spinner spDirection = new Spinner(this);
-        spDirection.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+        final Spinner spDirection = new Spinner(DebtsActivity.this);
+        spDirection.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"BORROWED - Tôi đi vay", "LENT - Tôi cho vay"}));
+        UiUtils.styleDialogSpinner(DebtsActivity.this, spDirection);
         container.addView(spDirection);
 
-        final EditText etPrincipal = new EditText(this);
+        final EditText etPrincipal = new EditText(DebtsActivity.this);
         etPrincipal.setHint("Số tiền gốc");
         etPrincipal.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        UiUtils.styleDialogEditText(DebtsActivity.this, etPrincipal);
         container.addView(etPrincipal);
 
-        final EditText etRate = new EditText(this);
+        final EditText etRate = new EditText(DebtsActivity.this);
         etRate.setHint("Lãi suất %/năm (bỏ trống = 0)");
         etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        UiUtils.styleDialogEditText(DebtsActivity.this, etRate);
         container.addView(etRate);
 
-        final Spinner spInterestType = new Spinner(this);
-        spInterestType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+        final Spinner spInterestType = new Spinner(DebtsActivity.this);
+        spInterestType.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"SIMPLE - Lãi trên dư nợ giảm dần", "COMPOUND - Trả góp đều"}));
+        UiUtils.styleDialogSpinner(DebtsActivity.this, spInterestType);
         container.addView(spInterestType);
 
-        final EditText etTerm = new EditText(this);
+        final EditText etTerm = new EditText(DebtsActivity.this);
         etTerm.setHint("Kỳ hạn (tháng, 0 = trả một lần)");
         etTerm.setInputType(InputType.TYPE_CLASS_NUMBER);
+        UiUtils.styleDialogEditText(DebtsActivity.this, etTerm);
         container.addView(etTerm);
 
-        final EditText etStart = new EditText(this);
+        final EditText etStart = new EditText(DebtsActivity.this);
         etStart.setHint("Ngày bắt đầu (yyyy-MM-dd)");
         etStart.setText(UiUtils.today());
-        UiUtils.attachDatePicker(this, etStart);
+        UiUtils.attachDatePicker(DebtsActivity.this, etStart);
+        UiUtils.styleDialogEditText(DebtsActivity.this, etStart);
         container.addView(etStart);
 
         new AlertDialog.Builder(this)
@@ -282,17 +289,19 @@ public class DebtsActivity extends BaseActivity {
         LookupLoader.loadWallets(api, bearerToken, new LookupLoader.ItemsCallback() {
             @Override
             public void onLoaded(List<Map<String, Object>> wallets) {
-                LinearLayout container = dialogContainer();
+                LinearLayout container = UiUtils.dialogContainer(DebtsActivity.this);
 
                 final EditText etAmount = new EditText(DebtsActivity.this);
                 etAmount.setHint("Số tiền trả (còn " + UiUtils.money(debt.get("remaining_amount")) + ")");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(DebtsActivity.this, etAmount);
                 container.addView(etAmount);
 
                 final EditText etDate = new EditText(DebtsActivity.this);
                 etDate.setHint("Ngày trả (yyyy-MM-dd)");
                 etDate.setText(UiUtils.today());
                 UiUtils.attachDatePicker(DebtsActivity.this, etDate);
+                UiUtils.styleDialogEditText(DebtsActivity.this, etDate);
                 container.addView(etDate);
 
                 final List<String> walletLabels = new ArrayList<>();
@@ -302,6 +311,7 @@ public class DebtsActivity extends BaseActivity {
                 }
                 final Spinner spWallet = new Spinner(DebtsActivity.this);
                 spWallet.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item, walletLabels));
+                UiUtils.styleDialogSpinner(DebtsActivity.this, spWallet);
                 container.addView(spWallet);
 
                 new AlertDialog.Builder(DebtsActivity.this)
@@ -359,26 +369,22 @@ public class DebtsActivity extends BaseActivity {
         });
     }
 
-    private LinearLayout dialogContainer() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        container.setPadding(pad, pad, pad, pad);
-        return container;
-    }
+    // dialogContainer moved to UiUtils
 
     /** Mô phỏng trả nợ: trả thêm mỗi tháng thì xong sớm bao lâu, tiết kiệm bao nhiêu lãi. */
     private void showPayoffDialog() {
-        LinearLayout container = dialogContainer();
+        LinearLayout container = UiUtils.dialogContainer(DebtsActivity.this);
 
-        final EditText etExtra = new EditText(this);
+        final EditText etExtra = new EditText(DebtsActivity.this);
         etExtra.setHint("Trả thêm mỗi tháng (bỏ trống = 0)");
         etExtra.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        UiUtils.styleDialogEditText(DebtsActivity.this, etExtra);
         container.addView(etExtra);
 
-        final Spinner spStrategy = new Spinner(this);
-        spStrategy.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+        final Spinner spStrategy = new Spinner(DebtsActivity.this);
+        spStrategy.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"AVALANCHE - Trả khoản lãi cao trước", "SNOWBALL - Trả khoản nhỏ trước"}));
+        UiUtils.styleDialogSpinner(DebtsActivity.this, spStrategy);
         container.addView(spStrategy);
 
         new AlertDialog.Builder(this)

@@ -78,7 +78,7 @@
             android:src="@drawable/ic_add"
             android:tint="@color/on_accent"
             app:backgroundTint="@color/accent"
-            app:elevation="8dp"
+        app:elevation="12dp"
             app:fabSize="normal" />
     </FrameLayout>
 
