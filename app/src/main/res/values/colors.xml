@@ -1,35 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bảng màu giao diện tối "hiện đại": nền xanh đen, thẻ nổi, điểm nhấn xanh neon + đỏ cho khoản chi. -->
+<!-- Fintech Dark Mode Palette — Minimalist, Sophisticated, Material 3 Compliant -->
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Nền và bề mặt -->
-    <color name="bg">#FF0E1220</color>
-    <color name="surface">#FF161C2E</color>
-    <color name="surface_border">#FF26304A</color>
-    <color name="pill_bg">#FF222B42</color>
+    <!-- ===== Core Backgrounds ===== -->
+    <!-- Main screen background: Deep charcoal #0B1014 -->
+    <color name="bg_app">#FF0B1014</color>
+    <!-- Card / BottomSheet background: Elevated surface #131B21 -->
+    <color name="bg_surface">#FF131B21</color>
+    <!-- Input field / Secondary item background: Subtle elevation #1A242C -->
+    <color name="bg_input">#FF1A242C</color>
+
+    <!-- ===== Borders & Dividers ===== -->
+    <color name="border_surface">#FF222E38</color>   <!-- 1dp border for cards/sheets -->
+    <color name="border_input">#FF2C3B47</color>     <!-- 1dp border for input fields -->
     <color name="divider">#FF1E2740</color>
-    <color name="hero_start">#FF1B2440</color>
-    <color name="hero_end">#FF141A2C</color>
-    <color name="hero_border">#FF2E3A5A</color>
 
-    <!-- Chữ -->
-    <color name="text_primary">#FFF2F5FF</color>
-    <color name="text_secondary">#FF9FB0D0</color>
-    <color name="text_muted">#FF6E7FA3</color>
+    <!-- ===== Text Hierarchy ===== -->
+    <color name="text_primary">#FFF3F4F6</color>      <!-- Main headings, high emphasis -->
+    <color name="text_secondary">#FF9CA3AF</color>   <!-- Secondary text, descriptions, labels -->
+    <color name="text_muted">#FF6B7280</color>       <!-- Hints, disabled, low emphasis -->
+    <color name="text_on_accent">#FF062016</color>   <!-- Text on mint green accent (high contrast) -->
 
-    <!-- Điểm nhấn -->
-    <color name="accent">#FF4ADE80</color>
-    <color name="accent_teal">#FF0EA5A4</color>
-    <color name="accent_soft">#1F4ADE80</color>
-    <color name="accent_border">#664ADE80</color>
-    <color name="on_accent">#FF04120C</color>
+    <!-- ===== Accent & Semantic Colors ===== -->
+    <!-- Primary Accent: Mint Green #34D399 -->
+    <color name="accent_primary">#FF34D399</color>
+    <color name="accent_primary_soft">#1F34D399</color>
+    <color name="accent_primary_border">#6634D399</color>
 
-    <!-- Khoản thu / khoản chi -->
-    <color name="income">#FF4ADE80</color>
-    <color name="income_soft">#264ADE80</color>
-    <color name="expense">#FFFF6B81</color>
-    <color name="expense_soft">#26FF6B81</color>
-    <color name="expense_border">#FF3A2436</color>
+    <!-- Financial Semantic Colors -->
+    <color name="income">#FF34D399</color>            <!-- Mint Green for income -->
+    <color name="income_soft">#1F34D399</color>
+    <color name="expense">#FFF87171</color>          <!-- Soft Coral Red for expenses -->
+    <color name="expense_soft">#1FF87171</color>
+    <color name="warning">#FFFBBF24</color>          <!-- Amber Yellow for warnings/debt -->
+    <color name="warning_soft">#1FFBBF24</color>
+
+    <!-- ===== Legacy Aliases (for backward compatibility during migration) ===== -->
+    <color name="bg">@color/bg_app</color>
+    <color name="surface">@color/bg_surface</color>
+    <color name="surface_border">@color/border_surface</color>
+    <color name="pill_bg">@color/bg_input</color>
+    <color name="accent">@color/accent_primary</color>
+    <color name="accent_soft">@color/accent_primary_soft</color>
+    <color name="accent_border">@color/accent_primary_border</color>
+    <color name="on_accent">@color/text_on_accent</color>
+
+    <!-- ===== Colors still used by existing drawables/layouts ===== -->
+    <color name="hero_start">@color/bg_surface</color>
+    <color name="hero_end">@color/bg_app</color>
+    <color name="hero_border">@color/border_surface</color>
+    <color name="expense_border">@color/border_input</color>
 </resources>
