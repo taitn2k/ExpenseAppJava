@@ -5,13 +5,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/bg_app"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg"
+        android:background="@color/bg_app"
         android:gravity="center_vertical"
         android:minHeight="56dp"
         android:orientation="horizontal"
@@ -50,7 +50,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/divider" />
+        android:background="@color/border_surface" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -76,7 +76,7 @@
             android:layout_margin="20dp"
             android:contentDescription="Thêm giao dịch hoặc chia hóa đơn"
             android:src="@drawable/ic_add"
-            android:tint="@color/on_accent"
+            android:tint="@color/text_on_accent"
             app:backgroundTint="@color/accent"
         app:elevation="12dp"
             app:fabSize="normal" />

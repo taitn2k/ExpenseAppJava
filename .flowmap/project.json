@@ -34,6 +34,15 @@
       "updatedAt": 1796399005511
     },
     {
+      "id": "feature:cline-desktop-agent-access",
+      "paths": [
+        "AGENTS.md"
+      ],
+      "tests": [],
+      "title": "Cline Desktop pointed at FreeLLMAPI with project rules",
+      "updatedAt": 1796977534036
+    },
+    {
       "id": "feature:connectivity-awareness",
       "paths": [
         "app/src/main/java/com/uit/nt118/expenseapp/ExpenseApp.java",
@@ -66,6 +75,16 @@
       ],
       "title": "Automation, insights and payoff tooling for Sổ Thu Chi",
       "updatedAt": 1796400506840
+    },
+    {
+      "id": "feature:freellmapi-agent-access",
+      "paths": [
+        ".clinerules",
+        "AGENTS.md"
+      ],
+      "tests": [],
+      "title": "FreeLLMAPI gateway wired into a local coding agent",
+      "updatedAt": 1796920872433
     },
     {
       "id": "feature:module.github.workflows",
@@ -266,7 +285,10 @@
       "dependsOn": [],
       "id": "root",
       "paths": [
+        ".clinerules",
         ".gitignore",
+        "AGENTS.md",
+        "CLAUDE.md",
         "build.gradle.kts",
         "gradle.properties",
         "gradlew",
@@ -275,7 +297,7 @@
       ]
     }
   ],
-  "revision": 16,
+  "revision": 21,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }
