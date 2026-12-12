@@ -945,6 +945,7 @@ public class MainActivity extends AppCompatActivity {
         items.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         items.setMinLines(3);
         items.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        UiUtils.styleDialogEditText(this, items);
         form.addView(items);
         items.setVisibility(View.GONE);
         mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -964,6 +965,7 @@ public class MainActivity extends AppCompatActivity {
         date.setHint("Ngày hóa đơn (yyyy-MM-dd)");
         date.setText(UiUtils.today());
         UiUtils.attachDatePicker(this, date);
+        UiUtils.styleDialogEditText(this, date);
         form.addView(date);
 
         ScrollView scroll = new ScrollView(this);
@@ -1155,18 +1157,21 @@ public class MainActivity extends AppCompatActivity {
             etAmount.setText(currentAmount == Math.floor(currentAmount)
                     ? String.valueOf((long) currentAmount) : String.valueOf(currentAmount));
         }
+        UiUtils.styleDialogEditText(this, etAmount);
         container.addView(etAmount);
 
         final EditText etNote = new EditText(this);
         etNote.setHint("Ghi chú");
         etNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         etNote.setText(currentNote);
+        UiUtils.styleDialogEditText(this, etNote);
         container.addView(etNote);
 
         final EditText etDate = new EditText(this);
         etDate.setHint("Ngày giao dịch (yyyy-MM-dd)");
         etDate.setText(currentDate);
         UiUtils.attachDatePicker(this, etDate);
+        UiUtils.styleDialogEditText(this, etDate);
         container.addView(etDate);
 
         ModernBottomSheetHelper.showBottomSheet(this,

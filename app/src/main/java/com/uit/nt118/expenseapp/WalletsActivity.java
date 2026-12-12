@@ -124,6 +124,7 @@ public class WalletsActivity extends BaseActivity {
         final EditText etOpening = new EditText(this);
         etOpening.setHint("Số dư ban đầu (bỏ trống = 0)");
         etOpening.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        UiUtils.styleDialogEditText(this, etOpening);
         container.addView(etOpening);
 
         ModernBottomSheetHelper.showBottomSheet(this,
@@ -190,15 +191,18 @@ public class WalletsActivity extends BaseActivity {
                 final EditText etAmount = new EditText(WalletsActivity.this);
                 etAmount.setHint("Số tiền chuyển");
                 etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(WalletsActivity.this, etAmount);
                 container.addView(etAmount);
 
                 final EditText etFee = new EditText(WalletsActivity.this);
                 etFee.setHint("Phí chuyển khoản (bỏ trống = 0)");
                 etFee.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                UiUtils.styleDialogEditText(WalletsActivity.this, etFee);
                 container.addView(etFee);
 
                 final EditText etNote = new EditText(WalletsActivity.this);
                 etNote.setHint("Ghi chú");
+                UiUtils.styleDialogEditText(WalletsActivity.this, etNote);
                 container.addView(etNote);
 
                 ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this,

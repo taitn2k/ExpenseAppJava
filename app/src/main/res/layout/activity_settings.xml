@@ -46,35 +46,21 @@
 
             <EditText
                 android:id="@+id/etFullName"
+                style="@style/Widget.ExpenseAppJava.EditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_input"
                 android:hint="Họ tên"
-                android:inputType="textPersonName"
-                android:paddingStart="12dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="12dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_muted"
-                android:textSize="14sp" />
+                android:inputType="textPersonName" />
 
             <EditText
                 android:id="@+id/etAlertThreshold"
+                style="@style/Widget.ExpenseAppJava.EditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_input"
                 android:hint="Ngưỡng cảnh báo ngân sách (%)"
-                android:inputType="number"
-                android:paddingStart="12dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="12dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_muted"
-                android:textSize="14sp" />
+                android:inputType="number" />
 
             <Spinner
                 android:id="@+id/spCurrency"

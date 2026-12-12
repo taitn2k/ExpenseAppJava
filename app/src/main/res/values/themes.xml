@@ -106,4 +106,19 @@
         <item name="android:textColorHint">@color/text_muted</item>
         <item name="placeholderTextColor">@color/text_muted</item>
     </style>
+
+    <!-- Kiểu chung cho MỌI ô nhập chữ trong app: nền tối bo góc 16dp, viền mảnh 1dp, chữ gợi ý
+         màu xám. Ô nhập trên màn hình dùng style này; ô nhập dựng bằng code áp đúng các tài
+         nguyên mà style trỏ tới (UiUtils.styleDialogEditText) nên không màn hình nào lệch kiểu. -->
+    <style name="Widget.ExpenseAppJava.EditText" parent="">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColorHint">@color/text_muted</item>
+        <item name="android:textSize">@dimen/input_text_size</item>
+        <item name="android:minHeight">@dimen/input_min_height</item>
+        <item name="android:paddingStart">@dimen/input_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/input_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/input_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/input_padding_vertical</item>
+    </style>
 </resources>

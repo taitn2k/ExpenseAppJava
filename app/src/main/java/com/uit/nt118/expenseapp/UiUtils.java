@@ -148,12 +148,19 @@ public final class UiUtils {
         return container;
     }
 
+    /**
+     * Áp kiểu ô nhập dùng chung cho EditText dựng bằng code: đúng nền, màu chữ và lề mà style
+     * {@code Widget.ExpenseAppJava.EditText} trong XML dùng, nên hộp thoại và màn hình không lệch kiểu.
+     */
     public static void styleDialogEditText(Context context, EditText editText) {
         editText.setBackgroundResource(R.drawable.bg_input);
         editText.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
         editText.setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_muted));
-        int padH = (int) (16 * context.getResources().getDisplayMetrics().density);
-        int padV = (int) (12 * context.getResources().getDisplayMetrics().density);
+        editText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                context.getResources().getDimension(R.dimen.input_text_size));
+        editText.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.input_min_height));
+        int padH = context.getResources().getDimensionPixelSize(R.dimen.input_padding_horizontal);
+        int padV = context.getResources().getDimensionPixelSize(R.dimen.input_padding_vertical);
         editText.setPadding(padH, padV, padH, padV);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

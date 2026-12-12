@@ -63,50 +63,29 @@
 
                 <EditText
                     android:id="@+id/etFullName"
+                    style="@style/Widget.ExpenseAppJava.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input"
                     android:hint="Họ tên (dùng khi đăng ký)"
-                    android:inputType="textPersonName"
-                    android:paddingStart="12dp"
-                    android:paddingTop="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_muted"
-                    android:textSize="14sp" />
+                    android:inputType="textPersonName" />
 
                 <EditText
                     android:id="@+id/etEmail"
+                    style="@style/Widget.ExpenseAppJava.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_input"
                     android:hint="Email"
-                    android:inputType="textEmailAddress"
-                    android:paddingStart="12dp"
-                    android:paddingTop="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_muted"
-                    android:textSize="14sp" />
+                    android:inputType="textEmailAddress" />
 
                 <EditText
                     android:id="@+id/etPassword"
+                    style="@style/Widget.ExpenseAppJava.EditText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_input"
                     android:hint="Mật khẩu"
-                    android:inputType="textPassword"
-                    android:paddingStart="12dp"
-                    android:paddingTop="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="12dp"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_muted"
-                    android:textSize="14sp" />
+                    android:inputType="textPassword" />
 
                 <Button
                     android:id="@+id/btnLogin"
@@ -153,19 +132,12 @@
 
             <EditText
                 android:id="@+id/etOtp"
+                style="@style/Widget.ExpenseAppJava.EditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
                 android:hint="Nhập mã OTP 6 số"
-                android:inputType="number"
-                android:paddingStart="12dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="12dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_muted"
-                android:textSize="14sp" />
+                android:inputType="number" />
 
             <Button
                 android:id="@+id/btnVerifyOtp"
