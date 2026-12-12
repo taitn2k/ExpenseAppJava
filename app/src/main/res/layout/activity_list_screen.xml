@@ -26,6 +26,17 @@
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 
+    <!-- Bộ chuyển nhóm xem (nợ đang hoạt động / đã tất toán): màn hình nào cần thì hiện lên. -->
+    <LinearLayout
+        android:id="@+id/segmentHost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="14dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <ProgressBar
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyleHorizontal"

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hai chế độ xem của danh sách nợ: khoản đang hoạt động và khoản đã tất toán. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_segment_track"
+    android:orientation="horizontal"
+    android:padding="3dp">
+
+    <TextView
+        android:id="@+id/tvSegmentActive"
+        android:layout_width="0dp"
+        android:layout_height="38dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_segment_selected"
+        android:gravity="center"
+        android:text="Đang hoạt động"
+        android:textColor="@color/text_on_accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSegmentHistory"
+        android:layout_width="0dp"
+        android:layout_height="38dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="Đã tất toán"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
+</LinearLayout>

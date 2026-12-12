@@ -2,6 +2,9 @@ package com.uit.nt118.expenseapp;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -253,56 +256,77 @@ public abstract class BaseActivity extends AppCompatActivity {
         Toast.makeText(this, prefix + ": " + (t == null ? "lỗi không xác định" : t.getMessage()), Toast.LENGTH_LONG).show();
     }
 
-    /** Gắn thêm một nút hành động vào vùng nút của layout danh sách. */
+    /**
+     * Gắn thêm một nút hành động vào vùng nút của layout danh sách. Mọi nút dùng chung một khuôn:
+     * cao cố định 48dp, chữ 13sp tối đa hai dòng canh giữa, cùng bán kính bo góc, hai nút một hàng
+     * cách nhau 8dp. Trước đây chiều cao là wrap_content nên nhãn dài xuống hai dòng làm cả hàng
+     * cao lên, khiến lưới nút mỗi màn hình một khác.
+     */
     protected Button addAction(String label, View.OnClickListener listener) {
         LinearLayout container = findViewById(R.id.actionContainer);
         // Màn hình chuyển hết hành động lên thanh tiêu đề thì không còn vùng nút ở đáy.
         if (container == null) return null;
+
+        float density = getResources().getDisplayMetrics().density;
+        int gap = (int) (8 * density);
+        int height = (int) (48 * density);
+        int minWidth = (int) (132 * density);
+
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
         button.setBackgroundResource(R.drawable.bg_btn_outline);
         button.setBackgroundTintList(null);
         button.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        button.setMaxLines(2);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setPadding(gap, 0, gap, 0);
         button.setOnClickListener(listener);
-        int gap = (int) (6 * getResources().getDisplayMetrics().density);
         LinearLayout row = container;
         if (container.getOrientation() == LinearLayout.VERTICAL) {
             if (container.getChildCount() == 0) {
                 row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
+                // Hai nút trong một hàng bị căn theo đường chân chữ nên nút có nhãn hai dòng bị
+                // đẩy lệch và cắt mất một phần chiều cao: tắt căn chân chữ để mọi nút đủ 48dp.
+                row.setBaselineAligned(false);
                 container.addView(row);
             } else {
                 row = (LinearLayout) container.getChildAt(container.getChildCount() - 1);
                 if (row.getChildCount() >= 2) {
                     row = new LinearLayout(this);
                     row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setBaselineAligned(false);
                     LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT);
                     rowParams.topMargin = gap;
                     container.addView(row, rowParams);
                 } else if (row.getChildCount() == 1) {
+                    // Nút lẻ đứng một mình ở hàng trước: cho giãn hết hàng và cao đúng 48dp để hàng
+                    // trên bằng hàng dưới.
                     View previous = row.getChildAt(0);
-                    LinearLayout.LayoutParams previousParams = new LinearLayout.LayoutParams(0,
-                            LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                    LinearLayout.LayoutParams previousParams = new LinearLayout.LayoutParams(0, height, 1f);
                     previousParams.setMarginEnd(gap);
                     previous.setLayoutParams(previousParams);
                 }
             }
             boolean paired = row.getChildCount() > 0;
-            button.setMinWidth(paired ? 0 : (int) (132 * getResources().getDisplayMetrics().density));
+            button.setMinWidth(paired ? 0 : minWidth);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     paired ? 0 : LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    height,
                     paired ? 1f : 0f);
             if (paired) params.setMarginEnd(gap);
             row.addView(button, params);
         } else {
-            button.setMinWidth((int) (132 * getResources().getDisplayMetrics().density));
+            button.setMinWidth(minWidth);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
+                    height);
             params.setMarginEnd(gap);
             button.setLayoutParams(params);
             container.addView(button);

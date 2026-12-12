@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lựa chọn đang bật trong bộ chuyển nhóm: nền màu nhấn, chữ màu tối cho đủ tương phản. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="11dp" />
+    <solid android:color="@color/accent_primary" />
+</shape>

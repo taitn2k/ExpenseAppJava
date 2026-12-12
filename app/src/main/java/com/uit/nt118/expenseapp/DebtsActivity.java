@@ -1,13 +1,17 @@
 package com.uit.nt118.expenseapp;
 
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,6 +29,11 @@ public class DebtsActivity extends BaseActivity {
     private final List<String> rows = new ArrayList<>();
     private ArrayAdapter<String> adapter;
 
+    /** Chế độ xem đang chọn: false = khoản đang hoạt động, true = khoản đã tất toán. */
+    private boolean showHistory;
+    private TextView segmentActive;
+    private TextView segmentHistory;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -34,6 +43,8 @@ public class DebtsActivity extends BaseActivity {
         ((TextView) findViewById(R.id.tvScreenTitle)).setText("Nợ - cho vay (lãi suất & kỳ trả)");
         adapter = new ArrayAdapter<>(this, R.layout.item_text_row, R.id.tvItemText, rows);
         ((ListView) findViewById(R.id.lvItems)).setAdapter(adapter);
+
+        attachDebtTabs();
 
         addAction("Thêm khoản nợ / cho vay", v -> showCreateDialog());
         addAction("Tính toán tất toán nợ", v -> showSettlementDialog());
@@ -153,23 +164,59 @@ public class DebtsActivity extends BaseActivity {
         });
     }
 
+    /** Hai chế độ xem nằm ngay trên danh sách: khoản đang hoạt động và khoản đã tất toán. */
+    private void attachDebtTabs() {
+        LinearLayout host = findViewById(R.id.segmentHost);
+        if (host == null) return;
+
+        View tabs = getLayoutInflater().inflate(R.layout.view_debt_segments, host, false);
+        host.addView(tabs);
+        host.setVisibility(View.VISIBLE);
+
+        segmentActive = tabs.findViewById(R.id.tvSegmentActive);
+        segmentHistory = tabs.findViewById(R.id.tvSegmentHistory);
+        segmentActive.setOnClickListener(v -> selectDebtView(false));
+        segmentHistory.setOnClickListener(v -> selectDebtView(true));
+    }
+
+    /** Đổi nhóm đang xem: chỉ vẽ lại từ dữ liệu đã tải, không gọi lại server. */
+    private void selectDebtView(boolean history) {
+        if (showHistory == history) return;
+        showHistory = history;
+        renderDebtSections();
+    }
+
+    private void styleSegment(TextView segment, boolean selected) {
+        segment.setBackgroundResource(selected ? R.drawable.bg_segment_selected : 0);
+        segment.setTextColor(ContextCompat.getColor(this, selected ? R.color.text_on_accent : R.color.text_secondary));
+        segment.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    /** Chỉ vẽ nhóm đang chọn; số lượng của cả hai nhóm hiện trên bộ chuyển. */
     private void renderDebtSections() {
-        List<Map<String, Object>> active = new ArrayList<>();
-        List<Map<String, Object>> history = new ArrayList<>();
-        for (Map<String, Object> debt : debts) {
-            if ("CLOSED".equals(String.valueOf(debt.get("status")))) history.add(debt);
-            else active.add(debt);
-        }
-
+        int activeCount = 0;
+        int historyCount = 0;
         rows.clear();
-        rows.add("━━ ĐANG HOẠT ĐỘNG · " + active.size() + " KHOẢN ━━");
-        if (active.isEmpty()) rows.add("Chưa có khoản vay hoặc cho vay đang mở.");
-        for (Map<String, Object> debt : active) rows.add(formatDebt(debt));
-
-        rows.add("━━ LỊCH SỬ ĐÃ TẤT TOÁN · " + history.size() + " KHOẢN ━━");
-        if (history.isEmpty()) rows.add("Chưa có khoản nào được tất toán.");
-        for (Map<String, Object> debt : history) rows.add(formatDebt(debt));
+        for (Map<String, Object> debt : debts) {
+            boolean closed = "CLOSED".equals(String.valueOf(debt.get("status")));
+            if (closed) historyCount++; else activeCount++;
+            if (closed == showHistory) rows.add(formatDebt(debt));
+        }
+        if (rows.isEmpty()) {
+            rows.add(showHistory
+                    ? "Chưa có khoản nào được tất toán. Trả hết một khoản thì nó chuyển sang đây."
+                    : "Chưa có khoản vay hoặc cho vay đang mở.");
+        }
+        paintSegments(activeCount, historyCount);
         adapter.notifyDataSetChanged();
+    }
+
+    private void paintSegments(int activeCount, int historyCount) {
+        if (segmentActive == null) return;
+        segmentActive.setText("Đang hoạt động · " + activeCount);
+        segmentHistory.setText("Đã tất toán · " + historyCount);
+        styleSegment(segmentActive, !showHistory);
+        styleSegment(segmentHistory, showHistory);
     }
 
     private String formatDebt(Map<String, Object> debt) {
