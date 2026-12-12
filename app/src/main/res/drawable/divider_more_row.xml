@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Đường kẻ mảnh 0.5dp ngăn cách giữa các dòng trong cùng một thẻ nhóm. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:height="0.5dp" />
+    <solid android:color="@color/divider_grouped" />
+</shape>

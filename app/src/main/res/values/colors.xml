@@ -41,6 +41,10 @@
     <color name="bg_wallet_card">#FF161F28</color>     <!-- thẻ ví nổi, không viền -->
     <color name="bg_action_secondary">#FF1E293B</color> <!-- nút hành động phụ -->
 
+    <!-- ===== Màn hình Thêm tính năng: thẻ nhóm và đường kẻ giữa các dòng ===== -->
+    <color name="bg_grouped_card">#FF161F28</color>   <!-- thẻ nhóm nổi, không viền -->
+    <color name="divider_grouped">#FF232F3E</color>  <!-- đường kẻ mảnh 0.5dp giữa các dòng -->
+
     <!-- ===== Legacy Aliases (for backward compatibility during migration) ===== -->
     <color name="bg">@color/bg_app</color>
     <color name="surface">@color/bg_surface</color>

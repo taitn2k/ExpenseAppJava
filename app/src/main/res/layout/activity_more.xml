@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Màn hình Thêm tính năng: danh sách chia nhóm gồm 3 thẻ nền nổi bo góc 16dp không viền.
+  Mỗi thẻ chứa các dòng tính năng (item_more_row) do MoreActivity thêm vào theo nhóm.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -11,8 +14,8 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -34,68 +37,90 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:background="@drawable/bg_more_card"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
+                    android:paddingStart="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="6dp"
                     android:text="KẾ HOẠCH &amp; MỤC TIÊU"
                     android:textColor="@color/accent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreCalendar" style="@style/MoreActionButton" android:text="Lịch tài chính" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreBudgets" style="@style/MoreActionButton" android:text="Ngân sách" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreRecurring" style="@style/MoreActionButton" android:text="Giao dịch định kỳ" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreGoals" style="@style/MoreActionButton" android:text="Mục tiêu tiết kiệm" />
-                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/groupPlanning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/divider_more_row"
+                    android:dividerPadding="16dp"
+                    android:orientation="vertical"
+                    android:paddingBottom="6dp"
+                    android:showDividers="middle" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:background="@drawable/bg_more_card"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
+                    android:paddingStart="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="6dp"
                     android:text="NỢ &amp; PHÂN TÍCH"
                     android:textColor="@color/accent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreDebts" style="@style/MoreActionButton" android:text="Nợ &amp; cho vay" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreNetWorth" style="@style/MoreActionButton" android:text="Tài sản ròng" />
-                </LinearLayout>
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreInsights" style="@style/MoreActionButton" android:layout_width="match_parent" android:layout_weight="0" android:layout_marginTop="6dp" android:text="Gợi ý thông minh" />
+
+                <LinearLayout
+                    android:id="@+id/groupDebtAnalysis"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/divider_more_row"
+                    android:dividerPadding="16dp"
+                    android:orientation="vertical"
+                    android:paddingBottom="6dp"
+                    android:showDividers="middle" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:background="@drawable/bg_more_card"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="8dp"
+                    android:paddingStart="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="6dp"
                     android:text="TÀI KHOẢN &amp; DỮ LIỆU"
                     android:textColor="@color/accent"
                     android:textSize="12sp"
                     android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreSync" style="@style/MoreActionButton" android:text="Đồng bộ offline" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnMoreSettings" style="@style/MoreActionButton" android:text="Cài đặt" />
-                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/groupAccountData"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:divider="@drawable/divider_more_row"
+                    android:dividerPadding="16dp"
+                    android:orientation="vertical"
+                    android:paddingBottom="6dp"
+                    android:showDividers="middle" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ nhóm của màn hình Thêm tính năng: nền nổi bo góc 16dp, không viền cứng. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <solid android:color="@color/bg_grouped_card" />
+</shape>
