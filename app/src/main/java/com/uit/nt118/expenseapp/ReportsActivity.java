@@ -2,12 +2,13 @@ package com.uit.nt118.expenseapp;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.Spinner;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.View;
+
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.Chart;
@@ -66,8 +67,14 @@ public class ReportsActivity extends BaseActivity {
     /** Số miếng bánh tối đa trước khi gộp phần nhỏ lại thành "Khác". */
     private static final int MAX_PIE_SLICES = 6;
 
-    private Spinner spType;
-    private EditText etMonth;
+    /** Loại báo cáo đang chọn (chỉ số trong REPORT_TYPES) và tháng đang xem. */
+    private int selectedType = 0;
+    private int reportYear;
+    private int reportMonth;
+
+    private LinearLayout chipRow;
+    private TextView tvMonth;
+    private SwipeRefreshLayout swipeRefresh;
     private android.widget.FrameLayout chartContainer;
 
     @Override
@@ -77,33 +84,89 @@ public class ReportsActivity extends BaseActivity {
         setScreenTitle("Báo cáo - thống kê");
         if (!requireSession()) return;
 
-        spType = findViewById(R.id.spReportType);
-        etMonth = findViewById(R.id.etReportMonth);
+        chipRow = findViewById(R.id.chipReportTypes);
+        tvMonth = findViewById(R.id.tvReportMonth);
+        swipeRefresh = findViewById(R.id.swipeRefresh);
         chartContainer = findViewById(R.id.chartContainer);
 
-        spType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, REPORT_TYPES));
-        spType.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) {
-                loadReport(position);
-            }
+        // Hai hành động phụ nằm ở góc phải thanh tiêu đề để nhường chỗ cho biểu đồ.
+        addHeaderAction(R.drawable.ic_export, "Xuất báo cáo (CSV/PDF)", v -> showExportDialog());
+        addHeaderAction(R.drawable.ic_report_text, "Xem báo cáo chi tiết", v -> showDetailedTextReport());
 
-            @Override
-            public void onNothingSelected(android.widget.AdapterView<?> parent) {
-            }
-        });
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        reportYear = now.get(java.util.Calendar.YEAR);
+        reportMonth = now.get(java.util.Calendar.MONTH) + 1;
+        updateMonthLabel();
 
-        addAction("📥 Xuất báo cáo (CSV/PDF)", v -> showExportDialog());
-        addAction("📄 Xem báo cáo chi tiết (dạng văn bản)", v -> showDetailedTextReport());
-        addAction("🔄 Làm mới báo cáo và biểu đồ", v -> loadReport(spType.getSelectedItemPosition()));
+        findViewById(R.id.btnPrevMonth).setOnClickListener(v -> shiftMonth(-1));
+        findViewById(R.id.btnNextMonth).setOnClickListener(v -> shiftMonth(1));
 
-        loadReport(0);
+        buildTypeChips();
+        swipeRefresh.setColorSchemeColors(getColor(R.color.accent));
+        swipeRefresh.setOnRefreshListener(() -> loadReport(selectedType));
+
+        loadReport(selectedType);
+    }
+
+    /** Chọn tháng ngang: lùi/tiến một tháng rồi tải lại đúng loại báo cáo đang xem. */
+    private void shiftMonth(int delta) {
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        calendar.set(reportYear, reportMonth - 1, 1);
+        calendar.add(java.util.Calendar.MONTH, delta);
+        reportYear = calendar.get(java.util.Calendar.YEAR);
+        reportMonth = calendar.get(java.util.Calendar.MONTH) + 1;
+        updateMonthLabel();
+        loadReport(selectedType);
+    }
+
+    private void updateMonthLabel() {
+        tvMonth.setText(String.format(Locale.US, "Tháng %02d/%d", reportMonth, reportYear));
+    }
+
+    /** Chip chọn loại báo cáo: cùng kiểu chip đang dùng ở bộ lọc màn hình chính. */
+    private void buildTypeChips() {
+        chipRow.removeAllViews();
+        for (int i = 0; i < REPORT_TYPES.length; i++) {
+            final int position = i;
+            TextView chip = new TextView(this);
+            chip.setText(REPORT_TYPES[i]);
+            chip.setTextSize(13f);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) params.setMarginStart(dp(8));
+            chip.setLayoutParams(params);
+            chip.setOnClickListener(v -> selectType(position));
+            chipRow.addView(chip);
+        }
+        applyChipState();
+    }
+
+    private void selectType(int position) {
+        if (position == selectedType) return;
+        selectedType = position;
+        applyChipState();
+        loadReport(position);
+    }
+
+    private void applyChipState() {
+        for (int i = 0; i < chipRow.getChildCount(); i++) {
+            TextView chip = (TextView) chipRow.getChildAt(i);
+            boolean on = i == selectedType;
+            chip.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_chip_off);
+            chip.setTextColor(getColor(on ? R.color.accent : R.color.text_secondary));
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     /** Hiển thị bottom sheet chọn cách xuất báo cáo */
     private void showExportDialog() {
         String[] options;
-        if (spType.getSelectedItemPosition() == 1) {
+        if (selectedType == 1) {
             options = new String[]{"Xuất CSV danh mục", "Xuất PDF danh mục"};
         } else {
             options = new String[]{"Xuất CSV giao dịch", "Xuất PDF báo cáo"};
@@ -115,7 +178,7 @@ public class ReportsActivity extends BaseActivity {
             actions[i] = (sheet, button) -> {
                 if (which == 0) {
                     download("csv-transactions");
-                } else if (spType.getSelectedItemPosition() == 0) {
+                } else if (selectedType == 0) {
                     download("pdf-monthly");
                 } else {
                     download("csv-categories");
@@ -129,7 +192,6 @@ public class ReportsActivity extends BaseActivity {
 
     /** Hiển thị báo cáo chi tiết dạng văn bản */
     private void showDetailedTextReport() {
-        int position = spType.getSelectedItemPosition();
         setLoading(true);
         api.getDashboard(bearerToken, query()).enqueue(new retrofit2.Callback<Map<String, Object>>() {
             @Override
@@ -184,12 +246,10 @@ public class ReportsActivity extends BaseActivity {
                 ModernBottomSheetHelper.sheetMessage(this, title, message));
     }
 
+    /** Bộ lọc dùng chung cho mọi báo cáo và cho file xuất: đúng tháng đang chọn. */
     private Map<String, String> query() {
         Map<String, String> query = new HashMap<>();
-        String month = etMonth.getText().toString().trim();
-        if (!month.isEmpty()) {
-            query.put("month", month);
-        }
+        query.put("month", String.format(Locale.US, "%04d-%02d", reportYear, reportMonth));
         return query;
     }
 
@@ -217,6 +277,15 @@ public class ReportsActivity extends BaseActivity {
             default:
                 api.getDashboard(bearerToken, query()).enqueue(chartHandler("Tổng quan", this::renderDashboardPieChart));
                 break;
+        }
+    }
+
+    /** Tải xong (kể cả khi lỗi) thì tắt vòng xoay của thao tác vuốt xuống. */
+    @Override
+    protected void setLoading(boolean loading) {
+        super.setLoading(loading);
+        if (!loading && swipeRefresh != null) {
+            swipeRefresh.setRefreshing(false);
         }
     }
 

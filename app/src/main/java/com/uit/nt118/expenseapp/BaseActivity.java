@@ -110,12 +110,60 @@ public abstract class BaseActivity extends AppCompatActivity {
         return true;
     }
 
+    /**
+     * Ba màn hình gốc của thanh điều hướng đáy (Báo cáo, Ví, Thêm tính năng) không có trang
+     * trước để quay lại, nên thanh tiêu đề của chúng chỉ hiện tiêu đề; nút quay lại dành cho
+     * các màn hình con.
+     */
+    private boolean isBottomNavRoot() {
+        return this instanceof ReportsActivity || this instanceof WalletsActivity || this instanceof MoreActivity;
+    }
+
     /** Nút "Quay lại" ở thanh tiêu đề: đưa người dùng về trang trước. */
     protected void wireBackButton() {
         View back = findViewById(R.id.btnBack);
-        if (back != null) {
-            back.setOnClickListener(v -> finish());
+        if (back == null) return;
+
+        if (isBottomNavRoot()) {
+            back.setVisibility(View.GONE);
+            // Bỏ nút quay lại thì tiêu đề phải dời vào chỗ trống vừa có, nếu không sẽ dính sát mép.
+            android.widget.TextView title = findViewById(R.id.tvScreenTitle);
+            if (title != null) {
+                ViewGroup.LayoutParams params = title.getLayoutParams();
+                if (params instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) params).setMarginStart(
+                            (int) (14 * getResources().getDisplayMetrics().density));
+                    title.setLayoutParams(params);
+                }
+            }
+            return;
         }
+
+        back.setOnClickListener(v -> finish());
+    }
+
+    /** Gắn một nút biểu tượng vào góc phải thanh tiêu đề (trả về null nếu màn hình không có vùng đó). */
+    protected android.widget.ImageButton addHeaderAction(int iconRes, String description,
+                                                         View.OnClickListener listener) {
+        LinearLayout actions = findViewById(R.id.headerActions);
+        if (actions == null) return null;
+
+        android.widget.ImageButton button = new android.widget.ImageButton(this);
+        button.setImageResource(iconRes);
+        button.setContentDescription(description);
+        button.setBackgroundResource(R.drawable.bg_input);
+        button.setImageTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.text_primary)));
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        int pad = (int) (8 * getResources().getDisplayMetrics().density);
+        button.setPadding(pad, pad, pad, pad);
+        int size = (int) (40 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+        params.setMarginStart((int) (6 * getResources().getDisplayMetrics().density));
+        button.setLayoutParams(params);
+        button.setOnClickListener(listener);
+        actions.addView(button);
+        return button;
     }
 
     /** Tiêu đề hiển thị trên thanh tiêu đề chung. */
@@ -208,6 +256,8 @@ public abstract class BaseActivity extends AppCompatActivity {
     /** Gắn thêm một nút hành động vào vùng nút của layout danh sách. */
     protected Button addAction(String label, View.OnClickListener listener) {
         LinearLayout container = findViewById(R.id.actionContainer);
+        // Màn hình chuyển hết hành động lên thanh tiêu đề thì không còn vùng nút ở đáy.
+        if (container == null) return null;
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);

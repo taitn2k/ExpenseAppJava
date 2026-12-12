@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Thanh tiêu đề dùng chung cho các màn hình con: có nút quay lại về trang trước. -->
+<!--
+  Thanh tiêu đề dùng chung: nút quay lại (ẩn ở 3 màn hình gốc của thanh điều hướng đáy),
+  tiêu đề và vùng nút biểu tượng ở góc phải do màn hình tự thêm vào headerActions.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/headerBar"
@@ -40,4 +43,12 @@
         android:textColor="@color/text_primary"
         android:textSize="18sp"
         android:textStyle="bold" />
+
+    <!-- Góc phải thanh tiêu đề: màn hình thêm nút biểu tượng bằng BaseActivity.addHeaderAction(). -->
+    <LinearLayout
+        android:id="@+id/headerActions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal" />
 </LinearLayout>
