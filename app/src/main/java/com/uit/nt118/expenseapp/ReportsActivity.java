@@ -74,12 +74,106 @@ public class ReportsActivity extends BaseActivity {
             }
         });
 
-        addAction("Tải lại báo cáo", v -> loadReport(spType.getSelectedItemPosition()));
-        addAction("Xuất CSV giao dịch (đã lọc)", v -> download("csv-transactions"));
-        addAction("Xuất CSV báo cáo danh mục", v -> download("csv-categories"));
-        addAction("Xuất PDF báo cáo tháng", v -> download("pdf-monthly"));
+        addAction("📥 Xuất báo cáo (CSV/PDF)", v -> showExportDialog());
+        addAction("📄 Xem báo cáo chi tiết (dạng văn bản)", v -> showDetailedTextReport());
+        addAction("🔄 Làm mới báo cáo và biểu đồ", v -> loadReport(spType.getSelectedItemPosition()));
 
         loadReport(0);
+    }
+
+    /** Hiển thị dialog chọn cách xuất báo cáo */
+    private void showExportDialog() {
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Xuất báo cáo");
+
+        String[] options;
+        if (spType.getSelectedItemPosition() == 0) {
+            options = new String[]{"Xuất CSV giao dịch", "Xuất PDF báo cáo"};
+        } else if (spType.getSelectedItemPosition() == 1) {
+            options = new String[]{"Xuất CSV danh mục", "Xuất PDF danh mục"};
+        } else {
+            options = new String[]{"Xuất CSV giao dịch", "Xuất PDF báo cáo"};
+        }
+
+        builder.setItems(options, (dialog, which) -> {
+            String kind;
+            String filename;
+            switch (which) {
+                case 0: // Export CSV
+                    kind = "csv-transactions";
+                    filename = "bao-cao-giao-dich.csv";
+                    download(kind);
+                    break;
+                case 1: // Export PDF
+                    if (spType.getSelectedItemPosition() == 0) {
+                        kind = "pdf-monthly";
+                        filename = "bao-cao-thang.pdf";
+                    } else {
+                        kind = "csv-categories";
+                        filename = "bao-cao-danh-muc.pdf";
+                    }
+                    download(kind);
+                    break;
+                default:
+                    break;
+            }
+        });
+
+        builder.show();
+    }
+
+    /** Hiển thị báo cáo chi tiết dạng văn bản */
+    private void showDetailedTextReport() {
+        int position = spType.getSelectedItemPosition();
+        setLoading(true);
+        api.getDashboard(bearerToken, query()).enqueue(new retrofit2.Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, retrofit2.Response<Map<String, Object>> response) {
+                setLoading(false);
+                if (handleUnauthorized(response)) return;
+                if (!response.isSuccessful() || response.body() == null) {
+                    showApiError("Không tải báo cáo", response);
+                    return;
+                }
+                Map<String, Object> body = response.body();
+                StringBuilder text = new StringBuilder();
+                text.append("=== BÁO CÁO CHI TIẾT ===\n\n");
+                text.append("Kỳ báo cáo: ").append(body.get("from")).append(" -> ").append(body.get("to")).append("\n\n");
+                Map<String, Object> totals = asMap(body.get("month_totals"));
+                text.append("Tổng thu: ").append(UiUtils.money(totals.get("income"))).append("\n");
+                text.append("Tổng chi: ").append(UiUtils.money(totals.get("expense"))).append("\n");
+                text.append("Chênh lệch: ").append(UiUtils.money(totals.get("net"))).append("\n\n");
+                text.append("Danh mục chi:\n");
+                for (Map<String, Object> item : list(body.get("top_categories"))) {
+                    text.append("  - ").append(item.get("name")).append(": ")
+                            .append(UiUtils.money(item.get("total_amount"))).append(" (").append(item.get("share_percent")).append("%)\n");
+                }
+                text.append("\nDòng tiền theo ngày:\n");
+                for (Map<String, Object> item : list(body.get("days"))) {
+                    text.append("  ").append(item.get("date")).append(": +")
+                            .append(UiUtils.money(item.get("income"))).append(" / -")
+                            .append(UiUtils.money(item.get("expense"))).append(" = ")
+                            .append(UiUtils.money(item.get("net"))).append("\n");
+                }
+                // Hiển thị bằng AlertDialog thay vì showApiDetail
+                showAlertDialog("Báo cáo chi tiết", text.toString());
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                setLoading(false);
+                showNetworkError("Lỗi kết nối", t);
+            }
+        });
+    }
+
+    /** Hiển thị thông báo bằng AlertDialog */
+    private void showAlertDialog(String title, String message) {
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle(title);
+        builder.setMessage(message);
+        builder.setPositiveButton("OK", (dialog, which) -> dialog.cancel());
+        builder.show();
     }
 
     private Map<String, String> query() {
