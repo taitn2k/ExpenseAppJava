@@ -37,6 +37,10 @@
     <color name="warning">#FFFBBF24</color>          <!-- Amber Yellow for warnings/debt -->
     <color name="warning_soft">#1FFBBF24</color>
 
+    <!-- ===== Thẻ ví & nút hành động phụ (màn hình Ví) ===== -->
+    <color name="bg_wallet_card">#FF161F28</color>     <!-- thẻ ví nổi, không viền -->
+    <color name="bg_action_secondary">#FF1E293B</color> <!-- nút hành động phụ -->
+
     <!-- ===== Legacy Aliases (for backward compatibility during migration) ===== -->
     <color name="bg">@color/bg_app</color>
     <color name="surface">@color/bg_surface</color>

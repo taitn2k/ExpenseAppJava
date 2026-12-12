@@ -2,7 +2,10 @@ package com.uit.nt118.expenseapp;
 
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -26,41 +29,63 @@ import retrofit2.Response;
 public class WalletsActivity extends BaseActivity {
 
     private final List<Map<String, Object>> wallets = new ArrayList<>();
-    private final List<String> rows = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
-    private TextView tvTitle;
+    private WalletAdapter adapter;
+    private TextView tvEmptyWallets;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_list_screen);
+        setContentView(R.layout.activity_wallets);
         if (!requireSession()) return;
 
-        tvTitle = findViewById(R.id.tvScreenTitle);
-        tvTitle.setText("Ví & tài khoản");
+        setScreenTitle("Ví & tài khoản");
+        tvEmptyWallets = findViewById(R.id.tvEmptyWallets);
 
-        adapter = new ArrayAdapter<>(this, R.layout.item_text_row, R.id.tvItemText, rows);
-        ((ListView) findViewById(R.id.lvItems)).setAdapter(adapter);
-
-        addAction("Thêm ví mới", v -> showCreateWalletDialog());
-        addAction("Chuyển khoản giữa hai ví", v -> showTransferDialog());
-        addAction("Đối chiếu số dư thực tế", v -> showReconcileDialog());
-        addAction("Xem sổ cái bút toán kép", v -> showLedgerDialog());
-        addAction("Thành viên ví (chia sẻ / thu hồi quyền)", v -> showPickWalletForMembers());
-        addAction("Hoạt động ví chia sẻ", v -> showPickWalletForActivity());
-        addAction("Ngưỡng duyệt khoản chi", v -> showPickWalletForThreshold());
-        addAction("Duyệt khoản chi đang chờ", v -> showPickWalletForApprovals());
-        addAction("Lưu trữ ví đang chọn", v -> {
-            if (!wallets.isEmpty()) confirmArchive(0);
-        });
-
-        ((ListView) findViewById(R.id.lvItems)).setOnItemClickListener((parent, view, position, id) -> {
+        adapter = new WalletAdapter();
+        ListView list = findViewById(R.id.lvWallets);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < wallets.size()) {
                 showWalletActions(position);
             }
         });
 
+        // Màn hình chỉ giữ hai hành động chính; phần quản lý nâng cao gom vào sheet ở nút ⋮.
+        ((Button) findViewById(R.id.btnAddWallet)).setOnClickListener(v -> showCreateWalletDialog());
+        ((Button) findViewById(R.id.btnTransferMoney)).setOnClickListener(v -> showTransferDialog());
+        addHeaderAction(R.drawable.ic_more_vert, "Quản lý & tiện ích", v -> showManageSheet());
+
         loadWallets();
+    }
+
+    /**
+     * Các chức năng quản lý nâng cao gom vào một sheet: mỗi dòng có tên và mô tả ngắn,
+     * nhờ vậy màn hình chính không còn bảy nút cồng kềnh.
+     */
+    private void showManageSheet() {
+        String[] labels = {
+                "Đối chiếu số dư thực tế\n   Nhập số dư đang có và ghi giao dịch điều chỉnh cho khớp sổ sách",
+                "Xem sổ cái bút toán kép\n   Kiểm tra ghi nợ, ghi có và tính cân bằng của từng ví",
+                "Thành viên ví\n   Chia sẻ ví cho thành viên gia đình hoặc thu hồi quyền truy cập",
+                "Hoạt động ví chia sẻ\n   Ai đã thêm, sửa, xóa giao dịch và khoản chi nào được duyệt",
+                "Ngưỡng duyệt khoản chi\n   Khoản chi từ mức này trở lên phải chờ chủ ví duyệt",
+                "Duyệt khoản chi đang chờ\n   Đồng ý hoặc từ chối đề nghị chi của thành viên",
+                "Lưu trữ ví\n   Ẩn ví khỏi danh sách nhưng vẫn giữ toàn bộ lịch sử giao dịch"
+        };
+        ModernBottomSheetHelper.SheetAction[] actions = {
+                (sheet, button) -> { showReconcileDialog(); return true; },
+                (sheet, button) -> { showLedgerDialog(); return true; },
+                (sheet, button) -> { showPickWalletForMembers(); return true; },
+                (sheet, button) -> { showPickWalletForActivity(); return true; },
+                (sheet, button) -> { showPickWalletForThreshold(); return true; },
+                (sheet, button) -> { showPickWalletForApprovals(); return true; },
+                (sheet, button) -> {
+                    chooseWallet("Chọn ví để lưu trữ", true, this::confirmArchive);
+                    return true;
+                }
+        };
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Quản lý & tiện ích", null, labels, actions, "Đóng"));
     }
 
     private void loadWallets() {
@@ -77,26 +102,8 @@ public class WalletsActivity extends BaseActivity {
 
                 Map<String, Object> body = response.body();
                 UiUtils.collectList(body, "wallets", wallets);
-                rows.clear();
-                for (Map<String, Object> wallet : wallets) {
-                    String name = String.valueOf(wallet.get("name"));
-                    String type = String.valueOf(wallet.get("type"));
-                    String currency = String.valueOf(wallet.get("currency"));
-                    boolean shared = Boolean.TRUE.equals(wallet.get("is_shared"));
-                    boolean archived = Boolean.TRUE.equals(wallet.get("is_archived"));
-                    String role = String.valueOf(wallet.get("my_role"));
-
-                    String line = name + " (" + type + ")"
-                            + (shared ? " [chia sẻ]" : "")
-                            + (archived ? " [đã lưu trữ]" : "")
-                            + "\n   " + UiUtils.formatMoney(wallet.get("balance"), currency)
-                            + " | vai trò: " + role;
-                    rows.add(line);
-                }
                 adapter.notifyDataSetChanged();
-
-                setSummary("Tổng tài sản quy đổi: " + UiUtils.money(body.get("total_balance"))
-                        + " | " + wallets.size() + " ví");
+                updateTotals(body);
             }
 
             @Override
@@ -105,6 +112,66 @@ public class WalletsActivity extends BaseActivity {
                 showNetworkError("Lỗi kết nối", t);
             }
         });
+    }
+
+    /** Thẻ tổng tài sản và trạng thái rỗng của danh sách ví. */
+    private void updateTotals(Map<String, Object> body) {
+        ((TextView) findViewById(R.id.tvTotalBalance)).setText(UiUtils.money(body.get("total_balance")));
+        ((TextView) findViewById(R.id.tvWalletCount)).setText(
+                wallets.size() + " ví · đã quy đổi về VND");
+        tvEmptyWallets.setVisibility(wallets.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Thẻ ví: icon, tên ví, loại/vai trò và số dư in đậm. */
+    private class WalletAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return wallets.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return wallets.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View row = convertView != null ? convertView
+                    : getLayoutInflater().inflate(R.layout.item_wallet_card, parent, false);
+            Map<String, Object> wallet = wallets.get(position);
+
+            ((TextView) row.findViewById(R.id.tvWalletName)).setText(String.valueOf(wallet.get("name")));
+            ((TextView) row.findViewById(R.id.tvWalletMeta)).setText(walletMeta(wallet));
+            ((TextView) row.findViewById(R.id.tvWalletBalance)).setText(
+                    UiUtils.formatMoney(wallet.get("balance"), String.valueOf(wallet.get("currency"))));
+            return row;
+        }
+    }
+
+    /** Dòng mô tả dưới tên ví: loại ví, vai trò của người đang đăng nhập và trạng thái chia sẻ. */
+    private String walletMeta(Map<String, Object> wallet) {
+        StringBuilder meta = new StringBuilder(walletTypeLabel(String.valueOf(wallet.get("type"))));
+        meta.append(" · ").append("OWNER".equalsIgnoreCase(String.valueOf(wallet.get("my_role")))
+                ? "Chủ ví" : "Thành viên");
+        if (Boolean.TRUE.equals(wallet.get("is_shared"))) meta.append(" · chia sẻ");
+        if (Boolean.TRUE.equals(wallet.get("is_archived"))) meta.append(" · đã lưu trữ");
+        return meta.toString();
+    }
+
+    private String walletTypeLabel(String type) {
+        switch (type == null ? "" : type.toUpperCase()) {
+            case "CASH": return "Tiền mặt";
+            case "BANK": return "Ngân hàng";
+            case "EWALLET": return "Ví điện tử";
+            case "CREDIT": return "Thẻ tín dụng";
+            case "SAVINGS": return "Tiết kiệm";
+            default: return "Khác";
+        }
     }
 
     private void showCreateWalletDialog() {
@@ -686,8 +753,7 @@ public class WalletsActivity extends BaseActivity {
                 }));
     }
 
-    private void confirmArchive(int position) {
-        Map<String, Object> wallet = wallets.get(position);
+    private void confirmArchive(Map<String, Object> wallet) {
         int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
         ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
                 "Lưu trữ ví",
@@ -729,7 +795,7 @@ public class WalletsActivity extends BaseActivity {
                 String.valueOf(wallet.get("name")), null, actions,
                 new ModernBottomSheetHelper.SheetAction[]{
                         (sheet, button) -> {
-                            confirmArchive(position);
+                            confirmArchive(wallet);
                             return true;
                         },
                         (sheet, button) -> {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Thẻ ví: nền nổi bo góc 16dp, không viền cứng để danh sách trông nhẹ hơn. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <solid android:color="@color/bg_wallet_card" />
+</shape>
