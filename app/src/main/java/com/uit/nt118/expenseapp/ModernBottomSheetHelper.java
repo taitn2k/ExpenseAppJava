@@ -30,8 +30,11 @@ public final class ModernBottomSheetHelper {
     private static final String TAG_CANCEL = "sheet_cancel";
     /** Tag đánh dấu nút có hành động riêng (hành động giữ ở tag {@link #ACTION_KEY}). */
     private static final String TAG_ACTION = "sheet_action";
-    /** Khoá tag chứa hành động của nút: giá trị riêng, không trùng id tài nguyên nào. */
-    private static final int ACTION_KEY = 0x00b50001;
+    /**
+     * Khoá tag chứa hành động của nút. Phải là id tài nguyên của app: View.setTag(int, Object) ném
+     * IllegalArgumentException với mọi khoá không thuộc package tài nguyên của ứng dụng.
+     */
+    private static final int ACTION_KEY = R.id.sheet_action_tag;
 
     private ModernBottomSheetHelper() {
     }

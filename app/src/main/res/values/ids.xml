@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Khoá tag cho View.setTag(int, Object): Android bắt buộc khoá phải là id tài nguyên của app,
+         nên không thể dùng một số tự đặt (xem ModernBottomSheetHelper.ACTION_KEY). -->
+    <item name="sheet_action_tag" type="id" />
+</resources>
