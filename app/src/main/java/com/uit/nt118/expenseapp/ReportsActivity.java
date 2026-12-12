@@ -141,30 +141,27 @@ public class ReportsActivity extends BaseActivity {
                     return;
                 }
                 Map<String, Object> body = response.body();
-                // Sửa: Đặt kỳ báo cáo là tháng hiện tại nếu chưa có ngày cụ thể
-                String from = body.get("from") != null ? String.valueOf(body.get("from")) : "01/" + java.time.format.DateTimeFormatter.ofPattern("MM/yyyy").format(java.time.LocalDate.now());
-                String to = body.get("to") != null ? String.valueOf(body.get("to")) : java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").format(java.time.LocalDate.now());
+                // Dashboard chỉ trả from/to nằm trong month_totals, không có ở cấp ngoài.
+                Map<String, Object> totals = asMap(body.get("month_totals"));
+                String from = totals.get("from") != null
+                        ? String.valueOf(totals.get("from"))
+                        : String.valueOf(body.get("month"));
+                String to = totals.get("to") != null
+                        ? String.valueOf(totals.get("to"))
+                        : String.valueOf(body.get("month"));
                 StringBuilder text = new StringBuilder();
                 text.append("=== BÁO CÁO CHI TIẾT ===\n\n");
-                text.append("Kỳ báo cáo: ").append(body.get("from")).append(" -> ").append(body.get("to")).append("\n\n");
-                Map<String, Object> totals = asMap(body.get("month_totals"));
+                text.append("Kỳ báo cáo: ").append(from).append(" -> ").append(to).append("\n\n");
                 text.append("Tổng thu: ").append(UiUtils.money(totals.get("income"))).append("\n");
                 text.append("Tổng chi: ").append(UiUtils.money(totals.get("expense"))).append("\n");
                 text.append("Chênh lệch: ").append(UiUtils.money(totals.get("net"))).append("\n\n");
+                // top_categories của dashboard không có share_percent; top_expenses mới có.
                 text.append("Danh mục chi:\n");
-                for (Map<String, Object> item : list(body.get("top_categories"))) {
+                for (Map<String, Object> item : list(body.get("top_expenses"))) {
                     text.append("  - ").append(item.get("name")).append(": ")
                             .append(UiUtils.money(item.get("total_amount"))).append(" (").append(item.get("share_percent")).append("%)\n");
                 }
-                text.append("\nDòng tiền theo ngày:\n");
-                for (Map<String, Object> item : list(body.get("days"))) {
-                    text.append("  ").append(item.get("date")).append(": +")
-                            .append(UiUtils.money(item.get("income"))).append(" / -")
-                            .append(UiUtils.money(item.get("expense"))).append(" = ")
-                            .append(UiUtils.money(item.get("net"))).append("\n");
-                }
-                // Hiển thị bằng màn hình chi tiết thay vì hộp thoại
-                // Bỏ phần "Dòng tiền theo ngày" ra vì thừa
+                // Bỏ phần "Dòng tiền theo ngày": dashboard không trả dữ liệu này (dùng báo cáo Dòng tiền).
 
                 // Chuyển đến activity mới hiển thị báo cáo chi tiết
                 Intent intent = new Intent(ReportsActivity.this, DetailReportActivity.class);

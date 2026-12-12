@@ -93,6 +93,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".DetailReportActivity"
+            android:exported="false"
+            android:label="Báo cáo chi tiết"
+            android:parentActivityName=".ReportsActivity" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="Cài đặt"
