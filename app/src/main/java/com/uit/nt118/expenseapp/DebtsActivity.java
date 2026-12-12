@@ -37,7 +37,7 @@ public class DebtsActivity extends BaseActivity {
         ((ListView) findViewById(R.id.lvItems)).setAdapter(adapter);
 
         addAction("Thêm khoản nợ / cho vay", v -> showCreateDialog());
-        addAction("Mô phỏng trả nợ (avalanche / snowball)", v -> showPayoffDialog());
+        addAction("Tính toán tất toán nợ", v -> showSettlementDialog());
         addAction("Xem lịch trả nợ", v -> pickDebt("Chọn khoản nợ để xem lịch trả", this::showSchedule));
         addAction("Ghi nhận trả nợ", v -> pickDebt("Chọn khoản nợ đang hoạt động để trả", this::showPayDialog, true));
 
