@@ -1,5 +1,6 @@
 package com.uit.nt118.expenseapp;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
@@ -136,6 +137,9 @@ public class ReportsActivity extends BaseActivity {
                     return;
                 }
                 Map<String, Object> body = response.body();
+                // Sửa: Đặt kỳ báo cáo là tháng hiện tại nếu chưa có ngày cụ thể
+                String from = body.get("from") != null ? String.valueOf(body.get("from")) : "01/" + java.time.format.DateTimeFormatter.ofPattern("MM/yyyy").format(java.time.LocalDate.now());
+                String to = body.get("to") != null ? String.valueOf(body.get("to")) : java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").format(java.time.LocalDate.now());
                 StringBuilder text = new StringBuilder();
                 text.append("=== BÁO CÁO CHI TIẾT ===\n\n");
                 text.append("Kỳ báo cáo: ").append(body.get("from")).append(" -> ").append(body.get("to")).append("\n\n");
@@ -156,7 +160,13 @@ public class ReportsActivity extends BaseActivity {
                             .append(UiUtils.money(item.get("net"))).append("\n");
                 }
                 // Hiển thị bằng AlertDialog thay vì showApiDetail
-                showAlertDialog("Báo cáo chi tiết", text.toString());
+                // Bỏ phần "Dòng tiền theo ngày" ra vì thừa
+
+                // Chuyển đến activity mới hiển thị báo cáo chi tiết
+                Intent intent = new Intent(ReportsActivity.this, DetailReportActivity.class);
+                intent.putExtra("report_text", text.toString());
+                intent.putExtra("report_period", "Tháng hiện tại: " + from + " - " + to);
+                startActivity(intent);
             }
 
             @Override
