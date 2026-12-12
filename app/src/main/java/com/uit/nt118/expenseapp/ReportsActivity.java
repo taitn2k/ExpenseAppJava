@@ -10,8 +10,12 @@ import android.widget.TextView;
 import android.view.View;
 
 import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.charts.Chart;
 import com.github.mikephil.charting.charts.PieChart;
+import com.github.mikephil.charting.components.AxisBase;
+import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
@@ -19,8 +23,7 @@ import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
-import com.github.mikephil.charting.formatter.PercentFormatter;
-import com.github.mikephil.charting.utils.ColorTemplate;
+import com.github.mikephil.charting.formatter.ValueFormatter;
 
 import java.util.ArrayList;
 import java.text.DecimalFormat;
@@ -47,6 +50,21 @@ public class ReportsActivity extends BaseActivity {
             "Dự báo cuối tháng",
             "Dòng tiền theo ngày"
     };
+
+    /** Bảng màu cho các miếng bánh: tương phản trên nền tối, màu cuối dành cho nhóm "Khác". */
+    private static final int[] PIE_COLORS = {
+            Color.parseColor("#34D399"), Color.parseColor("#60A5FA"), Color.parseColor("#FBBF24"),
+            Color.parseColor("#F87171"), Color.parseColor("#A78BFA"), Color.parseColor("#22D3EE"),
+            Color.parseColor("#F472B6"), Color.parseColor("#4ADE80"), Color.parseColor("#FB923C"),
+            Color.parseColor("#94A3B8")
+    };
+
+    /** Hai màu cho cột "kỳ này / kỳ trước" (không dùng màu thu chi vì hai cột là hai khoảng thời gian). */
+    private static final int COLOR_CURRENT = Color.parseColor("#60A5FA");
+    private static final int COLOR_PREVIOUS = Color.parseColor("#A78BFA");
+
+    /** Số miếng bánh tối đa trước khi gộp phần nhỏ lại thành "Khác". */
+    private static final int MAX_PIE_SLICES = 6;
 
     private Spinner spType;
     private EditText etMonth;
@@ -445,223 +463,284 @@ public class ReportsActivity extends BaseActivity {
         return 0f;
     }
 
-    private void renderDashboardPieChart(Map<String, Object> body) {
-        PieChart pieChart = new PieChart(this);
-        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-
-        pieChart.getDescription().setEnabled(false);
-        pieChart.setUsePercentValues(true);
-        pieChart.setDrawHoleEnabled(true);
-        pieChart.setHoleColor(Color.TRANSPARENT);
-        pieChart.setTransparentCircleRadius(58f);
-
-        Map<String, Object> totals = asMap(body.get("month_totals"));
-        String centerText = "Tổng chi\n" + UiUtils.money(totals.get("expense"));
-        pieChart.setCenterText(centerText);
-        pieChart.setCenterTextSize(14f);
-        pieChart.setCenterTextColor(Color.WHITE);
-
-        List<PieEntry> entries = new ArrayList<>();
-        for (Map<String, Object> item : list(body.get("top_categories"))) {
-            float val = toFloat(item.get("total_amount"));
-            if (val > 0) {
-                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
+    /**
+     * Biểu đồ bánh (donut) đọc được trên nền tối: sắp xếp giảm dần, gộp danh mục nhỏ thành "Khác",
+     * nhãn trong miếng là % nguyên, chú giải ghi kèm số tiền nên không phải dò màu.
+     * centerValue = null thì lấy tổng của chính các miếng làm số ở giữa.
+     */
+    private PieChart buildDonutChart(List<Map<String, Object>> items, String nameKey, String amountKey,
+                                     String centerTitle, Float centerAmount) {
+        List<String> names = new ArrayList<>();
+        List<Float> amounts = new ArrayList<>();
+        for (Map<String, Object> item : items) {
+            float value = toFloat(item.get(amountKey));
+            if (value > 0) {
+                names.add(String.valueOf(item.get(nameKey)));
+                amounts.add(value);
             }
         }
 
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < amounts.size(); i++) order.add(i);
+        order.sort((a, b) -> Float.compare(amounts.get(b), amounts.get(a)));
+
+        double total = 0;
+        for (float value : amounts) total += value;
+
+        List<PieEntry> entries = new ArrayList<>();
+        double others = 0;
+        for (int i = 0; i < order.size(); i++) {
+            int index = order.get(i);
+            float value = amounts.get(index);
+            if (i < MAX_PIE_SLICES) {
+                entries.add(new PieEntry(share(value, total), names.get(index) + " · " + compactMoney(value)));
+            } else {
+                others += value;
+            }
+        }
+        if (others > 0) {
+            entries.add(new PieEntry(share(others, total), "Khác · " + compactMoney((float) others)));
+        }
         if (entries.isEmpty()) {
             entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
         }
 
-        PieDataSet dataSet = new PieDataSet(entries, "Danh mục chi tiêu");
-        dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
-        dataSet.setSliceSpace(3f);
-        dataSet.setValueTextSize(12f);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setValueFormatter(new PercentFormatter(pieChart));
+        PieDataSet dataSet = new PieDataSet(entries, "");
+        dataSet.setColors(PIE_COLORS);
+        dataSet.setSliceSpace(2f);
+        dataSet.setValueTextSize(11f);
+        dataSet.setValueTextColor(getColor(R.color.text_primary));
+        dataSet.setValueFormatter(new SlicePercentFormatter());
 
-        PieData data = new PieData(dataSet);
-        pieChart.setData(data);
-        pieChart.getLegend().setTextColor(Color.WHITE);
+        PieChart pieChart = new PieChart(this);
+        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        pieChart.getDescription().setEnabled(false);
+        // Giá trị đã quy đổi sẵn sang % nên tắt usePercentValues: nhãn miếng bánh là số nguyên %,
+        // còn chú giải giữ số tiền thật của từng danh mục.
+        pieChart.setUsePercentValues(false);
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleColor(Color.TRANSPARENT);
+        pieChart.setHoleRadius(50f);
+        pieChart.setTransparentCircleRadius(0f);
+        // Tên danh mục đã nằm trong chú giải kèm số tiền, không vẽ thêm trong miếng bánh cho khỏi chồng chữ.
+        pieChart.setDrawEntryLabels(false);
+        // Số ở giữa viết gọn ("4,5 tr") cho vừa lỗ tròn; số tiền đầy đủ đã có ở chú giải và báo cáo chi tiết.
+        pieChart.setCenterText(centerTitle + "\n" + compactMoney(centerAmount == null ? (float) total : centerAmount));
+        pieChart.setCenterTextSize(12f);
+        pieChart.setCenterTextColor(getColor(R.color.text_primary));
+        pieChart.setExtraOffsets(6f, 6f, 6f, 6f);
+        pieChart.setNoDataText("Chưa có dữ liệu");
+        pieChart.setNoDataTextColor(getColor(R.color.text_muted));
+        applyChartLegend(pieChart);
+
+        pieChart.setData(new PieData(dataSet));
         pieChart.invalidate();
+        return pieChart;
+    }
 
-        chartContainer.addView(pieChart);
+    /**
+     * Biểu đồ cột nhóm hai chuỗi (Thu/Chi hoặc kỳ này/kỳ trước): trục tung rút gọn theo đơn vị tiền,
+     * ẩn nhãn giá trị khi có quá nhiều cột để chữ không chồng lên nhau.
+     */
+    private BarChart buildGroupedBarChart(List<String> labels, List<Float> firstValues, List<Float> secondValues,
+                                         String firstName, String secondName, int firstColor, int secondColor) {
+        List<BarEntry> firstEntries = new ArrayList<>();
+        List<BarEntry> secondEntries = new ArrayList<>();
+        for (int i = 0; i < labels.size(); i++) {
+            firstEntries.add(new BarEntry(i, firstValues.get(i)));
+            secondEntries.add(new BarEntry(i, secondValues.get(i)));
+        }
+
+        BarDataSet firstSet = new BarDataSet(firstEntries, firstName);
+        firstSet.setColor(firstColor);
+        BarDataSet secondSet = new BarDataSet(secondEntries, secondName);
+        secondSet.setColor(secondColor);
+
+        boolean showValues = labels.size() <= 6;
+        BarDataSet[] sets = {firstSet, secondSet};
+        for (BarDataSet set : sets) {
+            set.setDrawValues(showValues);
+            set.setValueTextSize(9f);
+            set.setValueTextColor(getColor(R.color.text_primary));
+            set.setValueFormatter(new BarValueFormatter());
+        }
+
+        float groupSpace = 0.24f;
+        float barSpace = 0.04f;
+        float barWidth = 0.34f;
+        BarData data = new BarData(firstSet, secondSet);
+        data.setBarWidth(barWidth);
+
+        BarChart barChart = new BarChart(this);
+        barChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        barChart.getDescription().setEnabled(false);
+        barChart.setDrawGridBackground(false);
+        barChart.setDrawBorders(false);
+        barChart.setDrawValueAboveBar(true);
+        barChart.setExtraOffsets(6f, 8f, 6f, 6f);
+        barChart.setNoDataText("Chưa có dữ liệu");
+        barChart.setNoDataTextColor(getColor(R.color.text_muted));
+        applyChartLegend(barChart);
+        barChart.setData(data);
+
+        XAxis xAxis = barChart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(labels));
+        xAxis.setGranularity(1f);
+        xAxis.setCenterAxisLabels(true);
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setTextColor(getColor(R.color.text_secondary));
+        xAxis.setTextSize(10f);
+        xAxis.setDrawGridLines(false);
+        xAxis.setAxisLineColor(getColor(R.color.border_surface));
+        xAxis.setYOffset(6f);
+        // Nhiều nhóm cột thì xoay nhãn để các mốc thời gian không đè lên nhau.
+        xAxis.setLabelRotationAngle(labels.size() > 6 ? -45f : 0f);
+
+        YAxis leftAxis = barChart.getAxisLeft();
+        leftAxis.setAxisMinimum(0f);
+        leftAxis.setGranularityEnabled(true);
+        // Bốn nhãn là đủ và không đè lên nhau khi khung biểu đồ thấp.
+        leftAxis.setLabelCount(4, false);
+        leftAxis.setSpaceTop(16f);
+        leftAxis.setTextColor(getColor(R.color.text_secondary));
+        leftAxis.setTextSize(10f);
+        leftAxis.setGridColor(getColor(R.color.border_surface));
+        leftAxis.setGridLineWidth(0.6f);
+        leftAxis.setDrawAxisLine(false);
+        leftAxis.setValueFormatter(new MoneyLabelFormatter());
+        barChart.getAxisRight().setEnabled(false);
+
+        if (!labels.isEmpty()) {
+            // Khung trục hoành phải phủ đúng số nhóm cột, nếu không nhóm cuối bị cắt mất một nửa.
+            float groupWidth = data.getGroupWidth(groupSpace, barSpace);
+            xAxis.setAxisMinimum(0f);
+            xAxis.setAxisMaximum(groupWidth * labels.size());
+            barChart.groupBars(0f, groupSpace, barSpace);
+        }
+
+        barChart.invalidate();
+        return barChart;
+    }
+
+    /** Chú giải dùng chung: chữ xám nhạt, chấm tròn, tự xuống dòng khi tên danh mục dài. */
+    private void applyChartLegend(Chart<?> chart) {
+        Legend legend = chart.getLegend();
+        legend.setTextColor(getColor(R.color.text_secondary));
+        legend.setTextSize(11f);
+        legend.setWordWrapEnabled(true);
+        legend.setForm(Legend.LegendForm.CIRCLE);
+        legend.setFormSize(9f);
+        legend.setFormToTextSpace(5f);
+        legend.setXEntrySpace(12f);
+        legend.setYEntrySpace(4f);
+        legend.setOrientation(Legend.LegendOrientation.HORIZONTAL);
+        legend.setHorizontalAlignment(Legend.LegendHorizontalAlignment.CENTER);
+        legend.setVerticalAlignment(Legend.LegendVerticalAlignment.BOTTOM);
+        legend.setDrawInside(false);
+        legend.setMaxSizePercent(0.9f);
+    }
+
+    /** Tỉ lệ phần trăm của một giá trị trong tổng; tổng bằng 0 thì trả 0 để khỏi chia cho 0. */
+    private static float share(double value, double total) {
+        return total <= 0 ? 0f : (float) (value * 100d / total);
+    }
+
+    /** Rút gọn số tiền cho nhãn biểu đồ: 1.500.000 -> "1,5 tr", 250.000 -> "250 k". */
+    private static String compactMoney(float value) {
+        double abs = Math.abs(value);
+        String sign = value < 0 ? "-" : "";
+        if (abs >= 1_000_000_000d) return sign + shortNumber(abs / 1_000_000_000d) + " tỷ";
+        if (abs >= 1_000_000d) return sign + shortNumber(abs / 1_000_000d) + " tr";
+        if (abs >= 1_000d) return sign + Math.round(abs / 1_000d) + " k";
+        return sign + Math.round(abs);
+    }
+
+    /** 12 -> "12", 1.5 -> "1,5" (dấu phẩy thập phân kiểu Việt Nam). */
+    private static String shortNumber(double value) {
+        if (value == Math.rint(value)) return String.valueOf((long) value);
+        return String.format(Locale.US, "%.1f", value).replace('.', ',');
+    }
+
+    /** Nhãn trục tung và nhãn giá trị trên cột: số tiền rút gọn. */
+    private static class MoneyLabelFormatter extends ValueFormatter {
+        @Override
+        public String getFormattedValue(float value) {
+            return compactMoney(value);
+        }
+
+        @Override
+        public String getAxisLabel(float value, AxisBase axis) {
+            return compactMoney(value);
+        }
+    }
+
+    /** Nhãn giá trị trên cột: cột rỗng thì không ghi "0" cho khỏi rối biểu đồ. */
+    private static class BarValueFormatter extends ValueFormatter {
+        @Override
+        public String getFormattedValue(float value) {
+            return value == 0f ? "" : compactMoney(value);
+        }
+    }
+
+    /** Nhãn trong miếng bánh: phần trăm nguyên; miếng nhỏ hơn 4% để trống cho khỏi chồng chữ. */
+    private static class SlicePercentFormatter extends ValueFormatter {
+        @Override
+        public String getPieLabel(float value, PieEntry pieEntry) {
+            return value < 4f ? "" : String.format(Locale.US, "%.0f%%", value);
+        }
+    }
+
+    private void renderDashboardPieChart(Map<String, Object> body) {
+        Map<String, Object> totals = asMap(body.get("month_totals"));
+        chartContainer.addView(buildDonutChart(list(body.get("top_categories")), "name", "total_amount",
+                "Tổng chi", toFloat(totals.get("expense"))));
     }
 
     private void renderCategoryPieChart(Map<String, Object> body) {
-        PieChart pieChart = new PieChart(this);
-        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-
-        pieChart.getDescription().setEnabled(false);
-        pieChart.setUsePercentValues(true);
-
-        List<PieEntry> entries = new ArrayList<>();
-        for (Map<String, Object> item : list(body.get("items"))) {
-            float val = toFloat(item.get("total_amount"));
-            if (val > 0) {
-                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
-            }
-        }
-
-        if (entries.isEmpty()) {
-            entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
-        }
-
-        PieDataSet dataSet = new PieDataSet(entries, "Báo cáo danh mục");
-        dataSet.setColors(ColorTemplate.JOYFUL_COLORS);
-        dataSet.setSliceSpace(2f);
-        dataSet.setValueTextSize(12f);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setValueFormatter(new PercentFormatter(pieChart));
-
-        PieData data = new PieData(dataSet);
-        pieChart.setData(data);
-        pieChart.getLegend().setTextColor(Color.WHITE);
-        pieChart.invalidate();
-
-        chartContainer.addView(pieChart);
+        chartContainer.addView(buildDonutChart(list(body.get("items")), "name", "total_amount",
+                "Tổng cộng", null));
     }
 
     private void renderMonthlyBarChart(Map<String, Object> body) {
-        BarChart barChart = new BarChart(this);
-        barChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-
-        barChart.getDescription().setEnabled(false);
-
-        List<BarEntry> incomeEntries = new ArrayList<>();
-        List<BarEntry> expenseEntries = new ArrayList<>();
-        List<String> months = new ArrayList<>();
-
-        List<Map<String, Object>> monthList = list(body.get("months"));
-        for (int i = 0; i < monthList.size(); i++) {
-            Map<String, Object> item = monthList.get(i);
-            months.add(String.valueOf(item.get("month")));
-            incomeEntries.add(new BarEntry(i, toFloat(item.get("income"))));
-            expenseEntries.add(new BarEntry(i, toFloat(item.get("expense"))));
+        List<String> labels = new ArrayList<>();
+        List<Float> income = new ArrayList<>();
+        List<Float> expense = new ArrayList<>();
+        for (Map<String, Object> item : list(body.get("months"))) {
+            labels.add(String.valueOf(item.get("month")));
+            income.add(toFloat(item.get("income")));
+            expense.add(toFloat(item.get("expense")));
         }
-
-        BarDataSet setIncome = new BarDataSet(incomeEntries, "Thu");
-        setIncome.setColor(Color.parseColor("#2ECC71"));
-
-        BarDataSet setExpense = new BarDataSet(expenseEntries, "Chi");
-        setExpense.setColor(Color.parseColor("#E74C3C"));
-
-        BarData data = new BarData(setIncome, setExpense);
-        float groupSpace = 0.3f;
-        float barSpace = 0.05f;
-        float barWidth = 0.3f;
-        data.setBarWidth(barWidth);
-
-        barChart.setData(data);
-        if (!months.isEmpty()) {
-            barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(months));
-            barChart.getXAxis().setGranularity(1f);
-            barChart.getXAxis().setCenterAxisLabels(true);
-            barChart.getXAxis().setTextColor(Color.WHITE);
-            barChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
-            barChart.groupBars(0, groupSpace, barSpace);
-        }
-
-        barChart.getAxisLeft().setTextColor(Color.WHITE);
-        barChart.getAxisRight().setEnabled(false);
-        barChart.getLegend().setTextColor(Color.WHITE);
-        barChart.invalidate();
-
-        chartContainer.addView(barChart);
+        chartContainer.addView(buildGroupedBarChart(labels, income, expense, "Thu", "Chi",
+                getColor(R.color.income), getColor(R.color.expense)));
     }
 
     private void renderCompareBarChart(Map<String, Object> body) {
-        BarChart barChart = new BarChart(this);
-        barChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-
-        barChart.getDescription().setEnabled(false);
-
         Map<String, Object> current = asMap(body.get("current_period"));
         Map<String, Object> previous = asMap(body.get("previous_period"));
 
-        List<BarEntry> currentEntries = new ArrayList<>();
-        List<BarEntry> previousEntries = new ArrayList<>();
+        List<Float> currentValues = new ArrayList<>();
+        currentValues.add(toFloat(current.get("income")));
+        currentValues.add(toFloat(current.get("expense")));
 
-        currentEntries.add(new BarEntry(0, toFloat(current.get("income"))));
-        currentEntries.add(new BarEntry(1, toFloat(current.get("expense"))));
+        List<Float> previousValues = new ArrayList<>();
+        previousValues.add(toFloat(previous.get("income")));
+        previousValues.add(toFloat(previous.get("expense")));
 
-        previousEntries.add(new BarEntry(0, toFloat(previous.get("income"))));
-        previousEntries.add(new BarEntry(1, toFloat(previous.get("expense"))));
-
-        BarDataSet setCurr = new BarDataSet(currentEntries, "Kỳ này");
-        setCurr.setColor(Color.parseColor("#3498DB"));
-
-        BarDataSet setPrev = new BarDataSet(previousEntries, "Kỳ trước");
-        setPrev.setColor(Color.parseColor("#9B59B6"));
-
-        BarData data = new BarData(setCurr, setPrev);
-        float groupSpace = 0.3f;
-        float barSpace = 0.05f;
-        float barWidth = 0.3f;
-        data.setBarWidth(barWidth);
-
-        barChart.setData(data);
         List<String> labels = new ArrayList<>();
         labels.add("Thu");
         labels.add("Chi");
 
-        barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
-        barChart.getXAxis().setGranularity(1f);
-        barChart.getXAxis().setCenterAxisLabels(true);
-        barChart.getXAxis().setTextColor(Color.WHITE);
-        barChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
-        barChart.groupBars(0, groupSpace, barSpace);
-
-        barChart.getAxisLeft().setTextColor(Color.WHITE);
-        barChart.getAxisRight().setEnabled(false);
-        barChart.getLegend().setTextColor(Color.WHITE);
-        barChart.invalidate();
-
-        chartContainer.addView(barChart);
+        chartContainer.addView(buildGroupedBarChart(labels, currentValues, previousValues,
+                "Kỳ này", "Kỳ trước", COLOR_CURRENT, COLOR_PREVIOUS));
     }
 
     private void renderTopPieChart(Map<String, Object> body) {
-        PieChart pieChart = new PieChart(this);
-        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-
-        pieChart.getDescription().setEnabled(false);
-        pieChart.setUsePercentValues(true);
-
-        List<PieEntry> entries = new ArrayList<>();
-        for (Map<String, Object> item : list(body.get("top_categories"))) {
-            float val = toFloat(item.get("total_amount"));
-            if (val > 0) {
-                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
-            }
-        }
-
-        if (entries.isEmpty()) {
-            entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
-        }
-
-        PieDataSet dataSet = new PieDataSet(entries, "Top khoản chi");
-        dataSet.setColors(ColorTemplate.MATERIAL_COLORS);
-        dataSet.setSliceSpace(2f);
-        dataSet.setValueTextSize(12f);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setValueFormatter(new PercentFormatter(pieChart));
-
-        PieData data = new PieData(dataSet);
-        pieChart.setData(data);
-        pieChart.getLegend().setTextColor(Color.WHITE);
-        pieChart.invalidate();
-
-        chartContainer.addView(pieChart);
+        chartContainer.addView(buildDonutChart(list(body.get("top_categories")), "name", "total_amount",
+                "Tổng chi", null));
     }
 
     private void renderForecastChart(Map<String, Object> body) {
@@ -669,23 +748,49 @@ public class ReportsActivity extends BaseActivity {
         tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-        tv.setTextColor(Color.WHITE);
+        tv.setTextColor(getColor(R.color.text_secondary));
         tv.setTextSize(14f);
+        tv.setLineSpacing(6f, 1f);
         tv.setPadding(16, 16, 16, 16);
         tv.setText(renderForecastText(body));
         chartContainer.addView(tv);
     }
 
+    /** Dòng tiền theo ngày: cột nhóm Thu/Chi, bỏ những ngày không phát sinh để biểu đồ khỏi bị loãng. */
     private void renderCashflowChart(Map<String, Object> body) {
-        TextView tv = new TextView(this);
-        tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(14f);
-        tv.setPadding(16, 16, 16, 16);
-        tv.setText(renderCashflowText(body));
-        chartContainer.addView(tv);
+        List<String> labels = new ArrayList<>();
+        List<Float> income = new ArrayList<>();
+        List<Float> expense = new ArrayList<>();
+        for (Map<String, Object> item : list(body.get("days"))) {
+            float incomeValue = toFloat(item.get("income"));
+            float expenseValue = toFloat(item.get("expense"));
+            if (incomeValue == 0f && expenseValue == 0f) continue;
+            labels.add(shortDate(String.valueOf(item.get("date"))));
+            income.add(incomeValue);
+            expense.add(expenseValue);
+        }
+
+        if (labels.isEmpty()) {
+            TextView tv = new TextView(this);
+            tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setTextColor(getColor(R.color.text_muted));
+            tv.setTextSize(14f);
+            tv.setText("Không có phát sinh trong kỳ");
+            chartContainer.addView(tv);
+            return;
+        }
+
+        chartContainer.addView(buildGroupedBarChart(labels, income, expense, "Thu", "Chi",
+                getColor(R.color.income), getColor(R.color.expense)));
+    }
+
+    /** "2026-12-04" -> "04/12" cho nhãn trục hoành. */
+    private static String shortDate(String isoDate) {
+        String[] parts = String.valueOf(isoDate).split("-");
+        return parts.length == 3 ? parts[2] + "/" + parts[1] : isoDate;
     }
 
     private String renderForecastText(Map<String, Object> body) {
