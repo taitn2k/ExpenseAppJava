@@ -44,6 +44,66 @@ public class DebtsActivity extends BaseActivity {
         load();
     }
 
+    /** Tính tổng tiền tất toán nợ và tiền trả mỗi kỳ cho tất cả khoản đang mở. */
+    private void showSettlementDialog() {
+        if (debts.isEmpty()) {
+            toast("Chưa có khoản nợ nào");
+            return;
+        }
+
+        double borrowedPayoff = 0;
+        double borrowedPeriodic = 0;
+        double lentPayoff = 0;
+        double lentPeriodic = 0;
+        int borrowedCount = 0;
+        int lentCount = 0;
+
+        StringBuilder detail = new StringBuilder();
+
+        for (Map<String, Object> debt : debts) {
+            if ("CLOSED".equals(String.valueOf(debt.get("status")))) continue;
+
+            boolean lent = "LENT".equals(String.valueOf(debt.get("direction")));
+            double remaining = UiUtils.parseAmount(debt.get("remaining_amount"));
+            double nextPay = UiUtils.parseAmount(debt.get("next_payment"));
+
+            if (lent) {
+                lentCount++;
+                lentPayoff += remaining;
+                lentPeriodic += nextPay;
+                detail.append("[CHO VAY] ").append(debt.get("counterparty")).append(": còn ").append(UiUtils.money(remaining)).append(" | kỳ tới ").append(UiUtils.money(nextPay)).append("\n");
+            } else {
+                borrowedCount++;
+                borrowedPayoff += remaining;
+                borrowedPeriodic += nextPay;
+                detail.append("[ĐI VAY] ").append(debt.get("counterparty")).append(": còn ").append(UiUtils.money(remaining)).append(" | kỳ tới ").append(UiUtils.money(nextPay)).append("\n");
+            }
+        }
+
+        StringBuilder text = new StringBuilder();
+        text.append("=== TỔNG HỢP NỢ ĐANG MỞ ===\n\n");
+
+        if (borrowedCount > 0) {
+            text.append("📤 ĐI VAY (").append(borrowedCount).append(" khoản):\n").append("  Tổng phải tất toán: ").append(UiUtils.money(borrowedPayoff)).append("\n").append("  Tổng trả mỗi kỳ:  ").append(UiUtils.money(borrowedPeriodic)).append("\n\n");
+        } else {
+            text.append("📤 ĐI VAY: Không có khoản nào\n\n");
+        }
+
+        if (lentCount > 0) {
+            text.append("📥 CHO VAY (").append(lentCount).append(" khoản):\n").append("  Tổng phải thu hết: ").append(UiUtils.money(lentPayoff)).append("\n").append("  Tổng thu mỗi kỳ:   ").append(UiUtils.money(lentPeriodic)).append("\n\n");
+        } else {
+            text.append("📥 CHO VAY: Không có khoản nào\n\n");
+        }
+
+        text.append("--- Chi tiết ---\n").append(detail);
+
+        new AlertDialog.Builder(DebtsActivity.this)
+                .setTitle("Tính toán tất toán nợ")
+                .setMessage(text.toString())
+                .setPositiveButton("Đóng", null)
+                .show();
+    }
+
     private interface DebtAction {
         void run(Map<String, Object> debt);
     }
