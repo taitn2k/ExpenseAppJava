@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -134,16 +133,14 @@ public class RecurringActivity extends BaseActivity {
                 UiUtils.styleDialogEditText(RecurringActivity.this, etNote);
                 container.addView(etNote);
 
-                new AlertDialog.Builder(RecurringActivity.this)
-                        .setTitle("Thêm giao dịch định kỳ")
-                        .setView(container)
-                        .setPositiveButton("Lưu", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(RecurringActivity.this,
+                        ModernBottomSheetHelper.sheetForm(RecurringActivity.this, "Thêm giao dịch định kỳ", container, "Lưu", (sheet, button) -> {
                             int index = spCategory.getSelectedItemPosition();
                             Map<String, Object> category = categories.get(index);
                             double amount = UiUtils.parseAmount(etAmount.getText().toString());
                             if (amount <= 0) {
                                 toast("Số tiền phải lớn hơn 0");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -173,9 +170,8 @@ public class RecurringActivity extends BaseActivity {
                                     showNetworkError("Lỗi mạng", t);
                                 }
                             });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override
@@ -261,11 +257,8 @@ public class RecurringActivity extends BaseActivity {
                             .append("\n");
                 }
 
-                new AlertDialog.Builder(RecurringActivity.this)
-                        .setTitle("Lịch sử sinh giao dịch định kỳ")
-                        .setMessage(text.toString())
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(RecurringActivity.this,
+                        ModernBottomSheetHelper.sheetMessage(RecurringActivity.this, "Lịch sử sinh giao dịch định kỳ", text.toString()));
             }
 
             @Override

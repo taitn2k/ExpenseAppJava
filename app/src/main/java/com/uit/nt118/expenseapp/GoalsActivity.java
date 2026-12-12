@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -115,15 +114,13 @@ public class GoalsActivity extends BaseActivity {
                 UiUtils.styleDialogEditText(GoalsActivity.this, etDate);
                 container.addView(etDate);
 
-                new AlertDialog.Builder(GoalsActivity.this)
-                        .setTitle("Thêm mục tiêu tiết kiệm")
-                        .setView(container)
-                        .setPositiveButton("Lưu", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(GoalsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(GoalsActivity.this, "Thêm mục tiêu tiết kiệm", container, "Lưu", (sheet, button) -> {
                             String name = etName.getText().toString().trim();
                             double target = UiUtils.parseAmount(etTarget.getText().toString());
                             if (name.isEmpty() || target <= 0) {
                                 toast("Nhập tên và số tiền mục tiêu");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -155,9 +152,8 @@ public class GoalsActivity extends BaseActivity {
                                     showNetworkError("Lỗi mạng", t);
                                 }
                             });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override
@@ -176,11 +172,16 @@ public class GoalsActivity extends BaseActivity {
         for (Map<String, Object> goal : goals) {
             labels.add(goal.get("name") + " - " + UiUtils.money(goal.get("saved_amount")));
         }
-        new AlertDialog.Builder(this)
-                .setTitle("Chọn mục tiêu để nạp tiền")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> showContributeDialog(goals.get(which)))
-                .setNegativeButton("Hủy", null)
-                .show();
+        ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+        for (int i = 0; i < labels.size(); i++) {
+            final Map<String, Object> picked = goals.get(i);
+            actions[i] = (sheet, button) -> {
+                showContributeDialog(picked);
+                return true;
+            };
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Chọn mục tiêu để nạp tiền", null, labels.toArray(new String[0]), actions));
     }
 
     private void showContributeDialog(Map<String, Object> goal) {
@@ -204,14 +205,12 @@ public class GoalsActivity extends BaseActivity {
                 UiUtils.styleDialogSpinner(GoalsActivity.this, spWallet);
                 container.addView(spWallet);
 
-                new AlertDialog.Builder(GoalsActivity.this)
-                        .setTitle("Nạp tiền vào \"" + goal.get("name") + "\"")
-                        .setView(container)
-                        .setPositiveButton("Nạp", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(GoalsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(GoalsActivity.this, "Nạp tiền vào \"" + goal.get("name") + "\"", container, "Nạp", (sheet, button) -> {
                             double amount = UiUtils.parseAmount(etAmount.getText().toString());
                             if (amount <= 0) {
                                 toast("Số tiền nạp phải lớn hơn 0");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -241,9 +240,8 @@ public class GoalsActivity extends BaseActivity {
                                             showNetworkError("Lỗi mạng", t);
                                         }
                                     });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override

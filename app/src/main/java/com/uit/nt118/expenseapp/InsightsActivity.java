@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -48,12 +47,12 @@ public class InsightsActivity extends BaseActivity {
         etMonth.setInputType(InputType.TYPE_CLASS_TEXT);
         etMonth.setText(UiUtils.month());
 
-        new AlertDialog.Builder(this)
-                .setTitle("Xem gợi ý theo tháng")
-                .setView(etMonth)
-                .setPositiveButton("Xem", (dialog, which) -> load(etMonth.getText().toString().trim()))
-                .setNegativeButton("Hủy", null)
-                .show();
+        UiUtils.styleDialogEditText(this, etMonth);
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
+                "Xem gợi ý theo tháng", etMonth, "Xem", (sheet, button) -> {
+                    load(etMonth.getText().toString().trim());
+                    return true;
+                }));
     }
 
     private void load(String month) {

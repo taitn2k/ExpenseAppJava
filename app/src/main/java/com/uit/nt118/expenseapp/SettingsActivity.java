@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
@@ -176,10 +175,8 @@ public class SettingsActivity extends BaseActivity {
         UiUtils.styleDialogEditText(SettingsActivity.this, etNew);
         container.addView(etNew);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Đổi mật khẩu")
-                .setView(container)
-                .setPositiveButton("Đổi", (dialog, which) -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Đổi mật khẩu", container, "Đổi", (sheet, button) -> {
                     Map<String, Object> payload = new HashMap<>();
                     payload.put("current_password", etCurrent.getText().toString());
                     payload.put("new_password", etNew.getText().toString());
@@ -200,9 +197,8 @@ public class SettingsActivity extends BaseActivity {
                             showNetworkError("Lỗi mạng", t);
                         }
                     });
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    return true;
+                }));
     }
 
     private void showSessionsDialog() {
@@ -224,11 +220,8 @@ public class SettingsActivity extends BaseActivity {
                             .append("\n  ").append(item.get("user_agent")).append("\n");
                 }
 
-                new AlertDialog.Builder(SettingsActivity.this)
-                        .setTitle("Phiên đăng nhập (refresh token)")
-                        .setMessage(text.toString())
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(SettingsActivity.this,
+                        ModernBottomSheetHelper.sheetMessage(SettingsActivity.this, "Phiên đăng nhập (refresh token)", text.toString()));
             }
 
             @Override
@@ -248,46 +241,46 @@ public class SettingsActivity extends BaseActivity {
             labels.add(currency.get("code") + " (hiện tại " + currency.get("rate_to_vnd") + ")");
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Chọn tiền tệ cần đổi tỷ giá")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    final Map<String, Object> currency = currencies.get(which);
-                    final EditText etRate = new EditText(SettingsActivity.this);
-                    etRate.setHint("Tỷ giá mới (1 " + currency.get("code") + " = ? VND)");
-                    etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                    etRate.setText(String.valueOf(currency.get("rate_to_vnd")));
-                    UiUtils.styleDialogEditText(SettingsActivity.this, etRate);
+        ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+        for (int i = 0; i < labels.size(); i++) {
+            final Map<String, Object> currency = currencies.get(i);
+            actions[i] = (sheet, button) -> {
+                final EditText etRate = new EditText(SettingsActivity.this);
+                etRate.setHint("Tỷ giá mới (1 " + currency.get("code") + " = ? VND)");
+                etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+                etRate.setText(String.valueOf(currency.get("rate_to_vnd")));
+                UiUtils.styleDialogEditText(SettingsActivity.this, etRate);
 
-                    new AlertDialog.Builder(SettingsActivity.this)
-                            .setTitle("Cập nhật tỷ giá " + currency.get("code"))
-                            .setView(etRate)
-                            .setPositiveButton("Lưu", (d, w) -> {
-                                Map<String, Object> payload = new HashMap<>();
-                                payload.put("rate_to_vnd", UiUtils.parseAmount(etRate.getText().toString()));
-                                api.updateCurrencyRate(bearerToken, String.valueOf(currency.get("code")), payload)
-                                        .enqueue(new Callback<Map<String, Object>>() {
-                                            @Override
-                                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                                                if (handleUnauthorized(response)) return;
-                                                if (response.isSuccessful()) {
-                                                    toast("Đã cập nhật tỷ giá");
-                                                    loadCurrencies();
-                                                } else {
-                                                    showApiError("Không cập nhật được tỷ giá", response);
+                ModernBottomSheetHelper.showBottomSheet(SettingsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(SettingsActivity.this,
+                                "Cập nhật tỷ giá " + currency.get("code"), etRate, "Lưu", (rateSheet, rateButton) -> {
+                                    Map<String, Object> payload = new HashMap<>();
+                                    payload.put("rate_to_vnd", UiUtils.parseAmount(etRate.getText().toString()));
+                                    api.updateCurrencyRate(bearerToken, String.valueOf(currency.get("code")), payload)
+                                            .enqueue(new Callback<Map<String, Object>>() {
+                                                @Override
+                                                public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                                                    if (handleUnauthorized(response)) return;
+                                                    if (response.isSuccessful()) {
+                                                        toast("Đã cập nhật tỷ giá");
+                                                        loadCurrencies();
+                                                    } else {
+                                                        showApiError("Không cập nhật được tỷ giá", response);
+                                                    }
                                                 }
-                                            }
 
-                                            @Override
-                                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                                                showNetworkError("Lỗi mạng", t);
-                                            }
-                                        });
-                            })
-                            .setNegativeButton("Hủy", null)
-                            .show();
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                                                @Override
+                                                public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                                                    showNetworkError("Lỗi mạng", t);
+                                                }
+                                            });
+                                    return true;
+                                }));
+                return true;
+            };
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Chọn tiền tệ cần đổi tỷ giá", null, labels.toArray(new String[0]), actions));
     }
 
     private void exportBackup() {
@@ -330,45 +323,48 @@ public class SettingsActivity extends BaseActivity {
             labels.add(file.getName());
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Chọn file sao lưu để phục hồi")
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    File file = files[which];
-                    try {
-                        String content = readFile(file);
-                        Object parsed = new Gson().fromJson(content, Map.class);
-                        if (!(parsed instanceof Map)) {
-                            toast("File sao lưu không hợp lệ");
-                            return;
-                        }
-                        Map<String, Object> payload = new HashMap<>();
-                        payload.put("payload", parsed);
-                        payload.put("mode", "merge");
-
-                        api.restoreBackup(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
-                            @Override
-                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                                if (handleUnauthorized(response)) return;
-                                if (response.isSuccessful() && response.body() != null) {
-                                    Map<String, Object> applied = castMap(response.body().get("applied"));
-                                    toast("Phục hồi xong: " + applied.get("transactions") + " giao dịch, "
-                                            + applied.get("wallets") + " ví mới");
-                                } else {
-                                    showApiError("Không phục hồi được", response);
-                                }
-                            }
-
-                            @Override
-                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                                showNetworkError("Lỗi mạng", t);
-                            }
-                        });
-                    } catch (Exception e) {
-                        toast("Không đọc được file: " + e.getMessage());
+        ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[files.length];
+        for (int i = 0; i < files.length; i++) {
+            final File file = files[i];
+            actions[i] = (sheet, button) -> {
+                try {
+                    String content = readFile(file);
+                    Object parsed = new Gson().fromJson(content, Map.class);
+                    if (!(parsed instanceof Map)) {
+                        toast("File sao lưu không hợp lệ");
+                        return false;
                     }
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    Map<String, Object> payload = new HashMap<>();
+                    payload.put("payload", parsed);
+                    payload.put("mode", "merge");
+
+                    api.restoreBackup(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful() && response.body() != null) {
+                                Map<String, Object> applied = castMap(response.body().get("applied"));
+                                toast("Phục hồi xong: " + applied.get("transactions") + " giao dịch, "
+                                        + applied.get("wallets") + " ví mới");
+                            } else {
+                                showApiError("Không phục hồi được", response);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi mạng", t);
+                        }
+                    });
+                    return true;
+                } catch (Exception e) {
+                    toast("Không đọc được file: " + e.getMessage());
+                    return false;
+                }
+            };
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Chọn file sao lưu để phục hồi", null, labels.toArray(new String[0]), actions));
     }
 
     private void syncNow() {

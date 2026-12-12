@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -30,6 +29,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.text.NumberFormat;
@@ -204,12 +204,14 @@ public class MainActivity extends AppCompatActivity {
             if (txId <= 0) return true;
             String note = tx.get("note") != null ? tx.get("note").toString() : "giao dịch này";
 
-            new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Xóa giao dịch")
-                    .setMessage("Bạn có chắc muốn xóa \"" + note + "\"?")
-                    .setPositiveButton("Xóa", (dialog, which) -> deleteTransactionById(txId))
-                    .setNegativeButton("Hủy", null)
-                    .show();
+            ModernBottomSheetHelper.showBottomSheet(MainActivity.this, ModernBottomSheetHelper.sheetConfirm(MainActivity.this,
+                    "Xóa giao dịch",
+                    "Bạn có chắc muốn xóa \"" + note + "\"?",
+                    "Xóa",
+                    (sheet, button) -> {
+                        deleteTransactionById(txId);
+                        return true;
+                    }));
             return true;
         });
 
@@ -249,13 +251,19 @@ public class MainActivity extends AppCompatActivity {
 
     /** FAB nhóm thao tác tạo giao dịch để trang chủ giữ được không gian cho danh sách. */
     private void showQuickAddMenu(View anchor) {
-        new AlertDialog.Builder(this)
-                .setTitle("Tạo mới")
-                .setItems(new String[]{"Thêm giao dịch", "Chia hóa đơn"}, (dialog, which) -> {
-                    if (which == 0) showAddTransactionDialog();
-                    else showSplitBillDialog();
-                })
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Tạo mới", null, new String[]{"Thêm giao dịch", "Chia hóa đơn"},
+                new ModernBottomSheetHelper.SheetAction[]{
+                        (sheet, button) -> {
+                            showAddTransactionDialog();
+                            return true;
+                        },
+                        (sheet, button) -> {
+                            showSplitBillDialog();
+                            return true;
+                        }
+                },
+                "Đóng"));
     }
 
     private boolean handleMenuAction(int id) {
@@ -490,34 +498,35 @@ public class MainActivity extends AppCompatActivity {
         UiUtils.styleDialogSpinner(this, wallet);
         form.addView(wallet);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Lọc giao dịch")
-                .setView(form)
-                .setPositiveButton("Áp dụng", (d, which) -> {
-                    filterFrom = from.getText().toString().trim();
-                    filterTo = to.getText().toString().trim();
-                    filterMinAmount = min.getText().toString().trim();
-                    filterMaxAmount = max.getText().toString().trim();
-                    int categoryPosition = category.getSelectedItemPosition();
-                    filterCategoryId = categoryPosition > 0 && categoryPosition <= categoryIds.size()
-                            ? String.valueOf(categoryIds.get(categoryPosition - 1)) : "";
-                    int walletPosition = wallet.getSelectedItemPosition();
-                    filterWalletId = walletPosition > 0 && walletPosition <= walletFilterIds.size()
-                            ? String.valueOf(walletFilterIds.get(walletPosition - 1)) : "";
-                    currentPage = 1;
-                    updateAdvancedFilterLabel();
-                    loadTransactions(true);
-                })
-                .setNeutralButton("Xóa lọc", (d, which) -> {
-                    filterFrom = filterTo = filterMinAmount = filterMaxAmount = "";
-                    filterCategoryId = filterWalletId = "";
-                    currentPage = 1;
-                    updateAdvancedFilterLabel();
-                    loadTransactions(true);
-                })
-                .setNegativeButton("Hủy", null)
-                .create();
-        dialog.show();
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this, "Lọc giao dịch", form,
+                new String[]{"Xóa lọc", "Áp dụng"},
+                new ModernBottomSheetHelper.SheetAction[]{
+                        (sheet, button) -> {
+                            filterFrom = filterTo = filterMinAmount = filterMaxAmount = "";
+                            filterCategoryId = filterWalletId = "";
+                            currentPage = 1;
+                            updateAdvancedFilterLabel();
+                            loadTransactions(true);
+                            return true;
+                        },
+                        (sheet, button) -> {
+                            filterFrom = from.getText().toString().trim();
+                            filterTo = to.getText().toString().trim();
+                            filterMinAmount = min.getText().toString().trim();
+                            filterMaxAmount = max.getText().toString().trim();
+                            int categoryPosition = category.getSelectedItemPosition();
+                            filterCategoryId = categoryPosition > 0 && categoryPosition <= categoryIds.size()
+                                    ? String.valueOf(categoryIds.get(categoryPosition - 1)) : "";
+                            int walletPosition = wallet.getSelectedItemPosition();
+                            filterWalletId = walletPosition > 0 && walletPosition <= walletFilterIds.size()
+                                    ? String.valueOf(walletFilterIds.get(walletPosition - 1)) : "";
+                            currentPage = 1;
+                            updateAdvancedFilterLabel();
+                            loadTransactions(true);
+                            return true;
+                        }
+                },
+                "Hủy"));
     }
 
     private void updateAdvancedFilterLabel() {
@@ -750,84 +759,75 @@ public class MainActivity extends AppCompatActivity {
         });
         container.addView(btnScanReceipt, 0);
 
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Thêm giao dịch")
-                .setView(container)
-                .setPositiveButton("Lưu", null)
-                .setNegativeButton("Hủy", null)
-                .create();
+        final BottomSheetDialog dialog = ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Thêm giao dịch", container, "Lưu", (sheet, btnSave) -> {
+                    int idx = spCategory.getSelectedItemPosition();
+                    if (idx < 0 || idx >= categoryIds.size()) {
+                        Toast.makeText(this, "Chưa chọn được danh mục, thử bấm lại sau giây lát", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
 
-        dialog.setOnShowListener(d -> {
-            final Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            btnSave.setOnClickListener(v -> {
-                int idx = spCategory.getSelectedItemPosition();
-                if (idx < 0 || idx >= categoryIds.size()) {
-                    Toast.makeText(this, "Chưa chọn được danh mục, thử bấm lại sau giây lát", Toast.LENGTH_SHORT).show();
-                    return;
-                }
+                    String amountStr = etAmount.getText().toString().trim();
+                    double amount = parseAmount(amountStr);
+                    if (amount <= 0) {
+                        Toast.makeText(this, "Số tiền phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
 
-                String amountStr = etAmount.getText().toString().trim();
-                double amount = parseAmount(amountStr);
-                if (amount <= 0) {
-                    Toast.makeText(this, "Số tiền phải lớn hơn 0", Toast.LENGTH_SHORT).show();
-                    return;
-                }
+                    Map<String, Object> payload = new HashMap<>();
+                    payload.put("category_id", categoryIds.get(idx));
+                    payload.put("amount", amount);
+                    payload.put("type", categoryTypes.get(idx));
+                    int walletPosition = spWallet.getSelectedItemPosition();
+                    if (walletPosition > 0 && walletPosition <= walletFilterIds.size()) {
+                        payload.put("wallet_id", walletFilterIds.get(walletPosition - 1));
+                    }
+                    payload.put("note", etNote.getText().toString().trim());
+                    payload.put("transaction_date", etDate.getText().toString().trim());
+                    // Khoá chống trùng: gửi lại khi đồng bộ offline cũng không tạo giao dịch mới
+                    payload.put("client_ref", OfflineStore.newClientRef());
 
-                Map<String, Object> payload = new HashMap<>();
-                payload.put("category_id", categoryIds.get(idx));
-                payload.put("amount", amount);
-                payload.put("type", categoryTypes.get(idx));
-                int walletPosition = spWallet.getSelectedItemPosition();
-                if (walletPosition > 0 && walletPosition <= walletFilterIds.size()) {
-                    payload.put("wallet_id", walletFilterIds.get(walletPosition - 1));
-                }
-                payload.put("note", etNote.getText().toString().trim());
-                payload.put("transaction_date", etDate.getText().toString().trim());
-                // Khoá chống trùng: gửi lại khi đồng bộ offline cũng không tạo giao dịch mới
-                payload.put("client_ref", OfflineStore.newClientRef());
-
-                btnSave.setEnabled(false);
-                apiService.createTransaction(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
-                    @Override
-                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                        if (handleUnauthorized(response)) return;
-                        if (response.isSuccessful()) {
-                            btnSave.setEnabled(true);
-                            dialog.dismiss();
-                            if (response.body() != null && Boolean.TRUE.equals(response.body().get("pending_approval"))) {
-                                Toast.makeText(MainActivity.this, "Đã gửi yêu cầu chi, đang chờ chủ ví phê duyệt", Toast.LENGTH_LONG).show();
+                    btnSave.setEnabled(false);
+                    apiService.createTransaction(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful()) {
+                                btnSave.setEnabled(true);
+                                sheet.dismiss();
+                                if (response.body() != null && Boolean.TRUE.equals(response.body().get("pending_approval"))) {
+                                    Toast.makeText(MainActivity.this, "Đã gửi yêu cầu chi, đang chờ chủ ví phê duyệt", Toast.LENGTH_LONG).show();
+                                } else {
+                                    showBudgetWarnings(response.body());
+                                }
+                                loadTransactions(true);
+                                if (statsRow.getVisibility() == View.VISIBLE) {
+                                    loadStatsOverview();
+                                }
                             } else {
-                                showBudgetWarnings(response.body());
+                                btnSave.setEnabled(true);
+                                Toast.makeText(MainActivity.this, "Lỗi lưu giao dịch: " + ApiClient.errorMessage(response), Toast.LENGTH_LONG).show();
                             }
-                            loadTransactions(true);
-                            if (statsRow.getVisibility() == View.VISIBLE) {
-                                loadStatsOverview();
-                            }
-                        } else {
-                            btnSave.setEnabled(true);
-                            Toast.makeText(MainActivity.this, "Lỗi lưu giao dịch: " + ApiClient.errorMessage(response), Toast.LENGTH_LONG).show();
                         }
-                    }
 
-                    @Override
-                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                        btnSave.setEnabled(true);
-                        // Không có mạng: xếp vào hàng đợi, đồng bộ khi có mạng trở lại
-                        offline.queueOperation("UPSERT_TRANSACTION", (String) payload.get("client_ref"), payload);
-                        Toast.makeText(MainActivity.this,
-                                "Đã lưu tạm khi offline, sẽ tự đồng bộ khi có mạng", Toast.LENGTH_LONG).show();
-                        dialog.dismiss();
-                        showSyncState("Đang OFFLINE - giao dịch mới đã lưu vào hàng đợi");
-                    }
-                });
-            });
-        });
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            btnSave.setEnabled(true);
+                            // Không có mạng: xếp vào hàng đợi, đồng bộ khi có mạng trở lại
+                            offline.queueOperation("UPSERT_TRANSACTION", (String) payload.get("client_ref"), payload);
+                            Toast.makeText(MainActivity.this,
+                                    "Đã lưu tạm khi offline, sẽ tự đồng bộ khi có mạng", Toast.LENGTH_LONG).show();
+                            sheet.dismiss();
+                            showSyncState("Đang OFFLINE - giao dịch mới đã lưu vào hàng đợi");
+                        }
+                    });
+                    return false;
+                }));
         dialog.setOnDismissListener(d -> {
             receiptAmountField = null;
             receiptNoteField = null;
             receiptDateField = null;
         });
-        dialog.show();
     }
 
     /** Tách phần chi của bản thân khỏi các khoản bạn bè nợ lại sau khi thanh toán hóa đơn. */
@@ -969,18 +969,13 @@ public class MainActivity extends AppCompatActivity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
         final String clientRef = OfflineStore.newClientRef();
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Chia hóa đơn")
-                .setView(scroll)
-                .setPositiveButton("Lưu", null)
-                .setNegativeButton("Hủy", null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Chia hóa đơn", scroll, "Lưu", (sheet, save) -> {
             String title = billName.getText().toString().trim();
             double totalAmount = parseAmount(total.getText().toString());
             if (title.isEmpty() || totalAmount <= 0) {
                 toast("Nhập tên hóa đơn và tổng tiền hợp lệ");
-                return;
+                return false;
             }
             List<String> participantNames = new ArrayList<>();
             for (String name : friends.getText().toString().split(",")) {
@@ -988,7 +983,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (participantNames.isEmpty()) {
                 toast("Nhập tên ít nhất một người bạn");
-                return;
+                return false;
             }
 
             Map<String, Object> payload = new HashMap<>();
@@ -1009,7 +1004,7 @@ public class MainActivity extends AppCompatActivity {
                     if (parts.length != 3 || parts[0].trim().isEmpty() || parts[1].trim().isEmpty()
                             || parseAmount(parts[2].trim()) <= 0) {
                         toast("Mỗi dòng món cần theo mẫu: người, tên món, số tiền");
-                        return;
+                        return false;
                     }
                     Map<String, Object> item = new HashMap<>();
                     item.put("person", parts[0].trim());
@@ -1020,7 +1015,6 @@ public class MainActivity extends AppCompatActivity {
                 payload.put("items", itemRows);
             }
 
-            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             save.setEnabled(false);
             apiService.createBillSplit(bearerToken, payload).enqueue(new Callback<Map<String, Object>>() {
                 @Override public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -1043,7 +1037,7 @@ public class MainActivity extends AppCompatActivity {
                                 + " người · bạn nợ " + payerName + " " + UiUtils.money(result.get("my_share")));
                     }
                     showBudgetWarnings(result);
-                    dialog.dismiss();
+                    sheet.dismiss();
                     loadTransactions(true);
                     if (statsRow.getVisibility() == View.VISIBLE) loadStatsOverview();
                 }
@@ -1052,8 +1046,8 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(MainActivity.this, "Không gửi được hóa đơn. Có thể thử lại an toàn.", Toast.LENGTH_LONG).show();
                 }
             });
+            return false;
         }));
-        dialog.show();
     }
 
     @Override
@@ -1117,11 +1111,8 @@ public class MainActivity extends AppCompatActivity {
         }
         if (text.length() == 0) return;
 
-        new AlertDialog.Builder(this)
-                .setTitle("Cảnh báo ngân sách")
-                .setMessage(text.toString())
-                .setPositiveButton("Đã hiểu", null)
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetMessage(this, "Cảnh báo ngân sách", text.toString()));
     }
 
     private void showEditTransactionDialog(Map<String, Object> tx) {
@@ -1178,54 +1169,45 @@ public class MainActivity extends AppCompatActivity {
         UiUtils.attachDatePicker(this, etDate);
         container.addView(etDate);
 
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Sửa giao dịch")
-                .setView(container)
-                .setPositiveButton("Cập nhật", null)
-                .setNegativeButton("Hủy", null)
-                .create();
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Sửa giao dịch", container, "Cập nhật", (sheet, btnSave) -> {
+                    int idx = spCategory.getSelectedItemPosition();
+                    if (idx < 0 || idx >= categoryIds.size()) {
+                        Toast.makeText(this, "Chưa chọn được danh mục", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
+                    double amount = parseAmount(etAmount.getText().toString().trim());
+                    if (amount <= 0) {
+                        Toast.makeText(this, "Số tiền phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
+                    String dateStr = etDate.getText().toString().trim();
+                    if (parseDate(dateStr) == null) {
+                        Toast.makeText(this, "Ngày giao dịch không hợp lệ (yyyy-MM-dd)", Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
 
-        dialog.setOnShowListener(d -> {
-            final Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            btnSave.setOnClickListener(v -> {
-                int idx = spCategory.getSelectedItemPosition();
-                if (idx < 0 || idx >= categoryIds.size()) {
-                    Toast.makeText(this, "Chưa chọn được danh mục", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                double amount = parseAmount(etAmount.getText().toString().trim());
-                if (amount <= 0) {
-                    Toast.makeText(this, "Số tiền phải lớn hơn 0", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                String dateStr = etDate.getText().toString().trim();
-                if (parseDate(dateStr) == null) {
-                    Toast.makeText(this, "Ngày giao dịch không hợp lệ (yyyy-MM-dd)", Toast.LENGTH_SHORT).show();
-                    return;
-                }
+                    Map<String, Object> payload = new HashMap<>();
+                    payload.put("category_id", categoryIds.get(idx));
+                    payload.put("amount", amount);
+                    payload.put("type", categoryTypes.get(idx));
+                    payload.put("note", etNote.getText().toString().trim());
+                    payload.put("transaction_date", dateStr);
 
-                Map<String, Object> payload = new HashMap<>();
-                payload.put("category_id", categoryIds.get(idx));
-                payload.put("amount", amount);
-                payload.put("type", categoryTypes.get(idx));
-                payload.put("note", etNote.getText().toString().trim());
-                payload.put("transaction_date", dateStr);
-
-                btnSave.setEnabled(false);
-                updateTransactionById(txId, payload, btnSave, dialog);
-            });
-        });
-        dialog.show();
+                    btnSave.setEnabled(false);
+                    updateTransactionById(txId, payload, btnSave, sheet);
+                    return false;
+                }));
     }
 
-    private void updateTransactionById(int txId, Map<String, Object> payload, Button btnSave, AlertDialog dialog) {
+    private void updateTransactionById(int txId, Map<String, Object> payload, View btnSave, BottomSheetDialog sheet) {
         apiService.updateTransaction(bearerToken, txId, payload).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 if (handleUnauthorized(response)) return;
                 if (response.isSuccessful()) {
                     Toast.makeText(MainActivity.this, "Đã cập nhật giao dịch", Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
+                    sheet.dismiss();
                     showBudgetWarnings(response.body());
                     loadTransactions(true);
                     if (statsRow.getVisibility() == View.VISIBLE) {

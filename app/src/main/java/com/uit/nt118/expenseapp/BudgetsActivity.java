@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -121,11 +120,8 @@ public class BudgetsActivity extends BaseActivity {
                             .append(" (").append(alert.get("percent_used")).append("%)\n");
                 }
 
-                new AlertDialog.Builder(BudgetsActivity.this)
-                        .setTitle("Cảnh báo ngân sách")
-                        .setMessage(text.toString())
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(BudgetsActivity.this,
+                        ModernBottomSheetHelper.sheetMessage(BudgetsActivity.this, "Cảnh báo ngân sách", text.toString()));
             }
 
             @Override
@@ -151,6 +147,7 @@ public class BudgetsActivity extends BaseActivity {
                 LinearLayout container = UiUtils.dialogContainer(BudgetsActivity.this);
                 final Spinner spCategory = new Spinner(BudgetsActivity.this);
                 spCategory.setAdapter(new ArrayAdapter<>(BudgetsActivity.this, android.R.layout.simple_spinner_dropdown_item, labels));
+
                 UiUtils.styleDialogSpinner(BudgetsActivity.this, spCategory);
                 container.addView(spCategory);
 
@@ -176,14 +173,12 @@ public class BudgetsActivity extends BaseActivity {
                 cbRollover.setText("Cộng phần chưa dùng sang kỳ sau (rollover)");
                 container.addView(cbRollover);
 
-                new AlertDialog.Builder(BudgetsActivity.this)
-                        .setTitle("Thêm ngân sách")
-                        .setView(container)
-                        .setPositiveButton("Lưu", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(BudgetsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(BudgetsActivity.this, "Thêm ngân sách", container, "Lưu", (sheet, button) -> {
                             double amount = UiUtils.parseAmount(etAmount.getText().toString());
                             if (amount <= 0) {
                                 toast("Hạn mức phải lớn hơn 0");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -212,9 +207,8 @@ public class BudgetsActivity extends BaseActivity {
                                     showNetworkError("Lỗi mạng", t);
                                 }
                             });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override
@@ -227,29 +221,30 @@ public class BudgetsActivity extends BaseActivity {
     private void confirmDelete(int position) {
         Map<String, Object> budget = budgets.get(position);
         int budgetId = UiUtils.parseInt(budget.get("budget_id"), 0);
-        new AlertDialog.Builder(this)
-                .setTitle("Xoá ngân sách")
-                .setMessage("Xoá ngân sách cho \"" + budget.get("category_name") + "\"?")
-                .setPositiveButton("Xoá", (dialog, which) -> api.deleteBudget(bearerToken, budgetId)
-                        .enqueue(new Callback<Map<String, Object>>() {
-                            @Override
-                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                                if (handleUnauthorized(response)) return;
-                                if (response.isSuccessful()) {
-                                    toast("Đã xoá ngân sách");
-                                    loadBudgets();
-                                } else {
-                                    showApiError("Không xoá được", response);
-                                }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
+                "Xoá ngân sách",
+                "Xoá ngân sách cho \"" + budget.get("category_name") + "\"?",
+                "Xoá",
+                (sheet, button) -> {
+                    api.deleteBudget(bearerToken, budgetId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful()) {
+                                toast("Đã xoá ngân sách");
+                                loadBudgets();
+                            } else {
+                                showApiError("Không xoá được", response);
                             }
+                        }
 
-                            @Override
-                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                                showNetworkError("Lỗi mạng", t);
-                            }
-                        }))
-                .setNegativeButton("Hủy", null)
-                .show();
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi mạng", t);
+                        }
+                    });
+                    return true;
+                }));
     }
 
     // dialogContainer moved to UiUtils
@@ -301,11 +296,8 @@ public class BudgetsActivity extends BaseActivity {
                             .append(" | còn ").append(UiUtils.money(totals.get("remaining")));
                 }
 
-                new AlertDialog.Builder(BudgetsActivity.this)
-                        .setTitle("Ngân sách chuyển tiếp")
-                        .setMessage(text.toString())
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(BudgetsActivity.this,
+                        ModernBottomSheetHelper.sheetMessage(BudgetsActivity.this, "Ngân sách chuyển tiếp (envelope)", text.toString()));
             }
 
             @Override

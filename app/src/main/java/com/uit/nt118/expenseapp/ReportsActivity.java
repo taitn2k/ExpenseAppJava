@@ -82,45 +82,31 @@ public class ReportsActivity extends BaseActivity {
         loadReport(0);
     }
 
-    /** Hiển thị dialog chọn cách xuất báo cáo */
+    /** Hiển thị bottom sheet chọn cách xuất báo cáo */
     private void showExportDialog() {
-        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
-        builder.setTitle("Xuất báo cáo");
-
         String[] options;
-        if (spType.getSelectedItemPosition() == 0) {
-            options = new String[]{"Xuất CSV giao dịch", "Xuất PDF báo cáo"};
-        } else if (spType.getSelectedItemPosition() == 1) {
+        if (spType.getSelectedItemPosition() == 1) {
             options = new String[]{"Xuất CSV danh mục", "Xuất PDF danh mục"};
         } else {
             options = new String[]{"Xuất CSV giao dịch", "Xuất PDF báo cáo"};
         }
 
-        builder.setItems(options, (dialog, which) -> {
-            String kind;
-            String filename;
-            switch (which) {
-                case 0: // Export CSV
-                    kind = "csv-transactions";
-                    filename = "bao-cao-giao-dich.csv";
-                    download(kind);
-                    break;
-                case 1: // Export PDF
-                    if (spType.getSelectedItemPosition() == 0) {
-                        kind = "pdf-monthly";
-                        filename = "bao-cao-thang.pdf";
-                    } else {
-                        kind = "csv-categories";
-                        filename = "bao-cao-danh-muc.pdf";
-                    }
-                    download(kind);
-                    break;
-                default:
-                    break;
-            }
-        });
-
-        builder.show();
+        ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[options.length];
+        for (int i = 0; i < options.length; i++) {
+            final int which = i;
+            actions[i] = (sheet, button) -> {
+                if (which == 0) {
+                    download("csv-transactions");
+                } else if (spType.getSelectedItemPosition() == 0) {
+                    download("pdf-monthly");
+                } else {
+                    download("csv-categories");
+                }
+                return true;
+            };
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Xuất báo cáo", null, options, actions, "Đóng"));
     }
 
     /** Hiển thị báo cáo chi tiết dạng văn bản */
@@ -159,7 +145,7 @@ public class ReportsActivity extends BaseActivity {
                             .append(UiUtils.money(item.get("expense"))).append(" = ")
                             .append(UiUtils.money(item.get("net"))).append("\n");
                 }
-                // Hiển thị bằng AlertDialog thay vì showApiDetail
+                // Hiển thị bằng màn hình chi tiết thay vì hộp thoại
                 // Bỏ phần "Dòng tiền theo ngày" ra vì thừa
 
                 // Chuyển đến activity mới hiển thị báo cáo chi tiết
@@ -177,13 +163,10 @@ public class ReportsActivity extends BaseActivity {
         });
     }
 
-    /** Hiển thị thông báo bằng AlertDialog */
-    private void showAlertDialog(String title, String message) {
-        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
-        builder.setTitle(title);
-        builder.setMessage(message);
-        builder.setPositiveButton("OK", (dialog, which) -> dialog.cancel());
-        builder.show();
+    /** Hiển thị thông báo bằng bottom sheet */
+    private void showMessageSheet(String title, String message) {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetMessage(this, title, message));
     }
 
     private Map<String, String> query() {

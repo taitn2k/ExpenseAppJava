@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -97,11 +96,8 @@ public class DebtsActivity extends BaseActivity {
 
         text.append("--- Chi tiết ---\n").append(detail);
 
-        new AlertDialog.Builder(DebtsActivity.this)
-                .setTitle("Tính toán tất toán nợ")
-                .setMessage(text.toString())
-                .setPositiveButton("Đóng", null)
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetMessage(this, "Tất toán nợ - tổng hợp", text.toString()));
     }
 
     private interface DebtAction {
@@ -210,11 +206,16 @@ public class DebtsActivity extends BaseActivity {
         for (Map<String, Object> debt : candidates) {
             labels.add(debt.get("counterparty") + " - " + UiUtils.money(debt.get("remaining_amount")));
         }
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> action.run(candidates.get(which)))
-                .setNegativeButton("Hủy", null)
-                .show();
+        ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[candidates.size()];
+        for (int i = 0; i < candidates.size(); i++) {
+            final Map<String, Object> picked = candidates.get(i);
+            actions[i] = (sheet, button) -> {
+                action.run(picked);
+                return true;
+            };
+        }
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetRows(this, title, null, labels.toArray(new String[0]), actions));
     }
 
     private void showCreateDialog() {
@@ -262,14 +263,12 @@ public class DebtsActivity extends BaseActivity {
         UiUtils.styleDialogEditText(DebtsActivity.this, etStart);
         container.addView(etStart);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Thêm khoản nợ / cho vay")
-                .setView(container)
-                .setPositiveButton("Lưu", (dialog, which) -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Thêm khoản nợ / cho vay", container, "Lưu", (sheet, button) -> {
                     double principal = UiUtils.parseAmount(etPrincipal.getText().toString());
                     if (principal <= 0) {
                         toast("Số tiền gốc phải lớn hơn 0");
-                        return;
+                        return false;
                     }
 
                     Map<String, Object> payload = new HashMap<>();
@@ -298,9 +297,8 @@ public class DebtsActivity extends BaseActivity {
                             showNetworkError("Lỗi mạng", t);
                         }
                     });
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    return true;
+                }));
     }
 
     private void showSchedule(Map<String, Object> debt) {
@@ -331,11 +329,8 @@ public class DebtsActivity extends BaseActivity {
                     text.append("Khoản nợ không có kỳ hạn, trả một lần vào ngày đến hạn.");
                 }
 
-                new AlertDialog.Builder(DebtsActivity.this)
-                        .setTitle("Lịch trả nợ - " + debt.get("counterparty"))
-                        .setMessage(text.toString())
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(DebtsActivity.this,
+                        ModernBottomSheetHelper.sheetMessage(DebtsActivity.this, "Lịch trả nợ - " + debt.get("counterparty"), text.toString()));
             }
 
             @Override
@@ -374,14 +369,12 @@ public class DebtsActivity extends BaseActivity {
                 UiUtils.styleDialogSpinner(DebtsActivity.this, spWallet);
                 container.addView(spWallet);
 
-                new AlertDialog.Builder(DebtsActivity.this)
-                        .setTitle("Ghi nhận trả nợ - " + debt.get("counterparty"))
-                        .setView(container)
-                        .setPositiveButton("Lưu", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(DebtsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(DebtsActivity.this, "Ghi nhận trả nợ - " + debt.get("counterparty"), container, "Lưu", (sheet, button) -> {
                             double amount = UiUtils.parseAmount(etAmount.getText().toString());
                             if (amount <= 0) {
                                 toast("Số tiền trả phải lớn hơn 0");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -417,9 +410,8 @@ public class DebtsActivity extends BaseActivity {
                                             showNetworkError("Lỗi mạng", t);
                                         }
                                     });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override
@@ -447,17 +439,14 @@ public class DebtsActivity extends BaseActivity {
         UiUtils.styleDialogSpinner(DebtsActivity.this, spStrategy);
         container.addView(spStrategy);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Mô phỏng trả nợ (chỉ tính khoản đi vay)")
-                .setView(container)
-                .setPositiveButton("Tính", (dialog, which) -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Mô phỏng trả nợ (chỉ tính khoản đi vay)", container, "Tính", (sheet, button) -> {
                     Map<String, String> query = new HashMap<>();
                     query.put("extra", String.valueOf(UiUtils.parseAmount(etExtra.getText().toString())));
                     query.put("strategy", String.valueOf(spStrategy.getSelectedItem()).split(" ")[0]);
                     loadPayoffPlan(query);
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    return true;
+                }));
     }
 
     private void loadPayoffPlan(Map<String, String> query) {
@@ -534,10 +523,7 @@ public class DebtsActivity extends BaseActivity {
             }
         }
 
-        new AlertDialog.Builder(DebtsActivity.this)
-                .setTitle("Kế hoạch trả nợ")
-                .setMessage(text.toString())
-                .setPositiveButton("Đóng", null)
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(DebtsActivity.this,
+                ModernBottomSheetHelper.sheetMessage(DebtsActivity.this, "Kế hoạch trả nợ", text.toString()));
     }
 }

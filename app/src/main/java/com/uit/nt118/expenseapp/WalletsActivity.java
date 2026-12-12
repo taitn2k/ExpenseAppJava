@@ -1,6 +1,5 @@
 package com.uit.nt118.expenseapp;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.ArrayAdapter;
@@ -11,6 +10,8 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.TextView;
+
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -125,14 +126,12 @@ public class WalletsActivity extends BaseActivity {
         etOpening.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         container.addView(etOpening);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Thêm ví")
-                .setView(container)
-                .setPositiveButton("Lưu", (dialog, which) -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Thêm ví", container, "Lưu", (sheet, button) -> {
                     String name = etName.getText().toString().trim();
                     if (name.isEmpty()) {
                         toast("Nhập tên ví");
-                        return;
+                        return false;
                     }
                     Map<String, Object> payload = new HashMap<>();
                     payload.put("name", name);
@@ -156,9 +155,8 @@ public class WalletsActivity extends BaseActivity {
                             showNetworkError("Lỗi mạng", t);
                         }
                     });
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    return true;
+                }));
     }
 
     private void showTransferDialog() {
@@ -203,20 +201,18 @@ public class WalletsActivity extends BaseActivity {
                 etNote.setHint("Ghi chú");
                 container.addView(etNote);
 
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Chuyển khoản nội bộ (ghi sổ kép)")
-                        .setView(container)
-                        .setPositiveButton("Chuyển", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(WalletsActivity.this, "Chuyển khoản nội bộ (ghi sổ kép)", container, "Chuyển", (sheet, button) -> {
                             int from = spFrom.getSelectedItemPosition();
                             int to = spTo.getSelectedItemPosition();
                             double amount = UiUtils.parseAmount(etAmount.getText().toString());
                             if (from == to) {
                                 toast("Ví nguồn và ví đích phải khác nhau");
-                                return;
+                                return false;
                             }
                             if (amount <= 0) {
                                 toast("Số tiền chuyển phải lớn hơn 0");
-                                return;
+                                return false;
                             }
 
                             Map<String, Object> payload = new HashMap<>();
@@ -238,16 +234,15 @@ public class WalletsActivity extends BaseActivity {
                                     } else {
                                         showApiError("Không chuyển được", response);
                                     }
-                                }
+                            }
 
-                                @Override
-                                public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            @Override
+                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
                                     showNetworkError("Lỗi mạng", t);
-                                }
-                            });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            }
+                        });
+                            return true;
+                        }));
             }
 
             @Override
@@ -265,10 +260,10 @@ public class WalletsActivity extends BaseActivity {
                 for (Map<String, Object> wallet : items) {
                     labels.add(String.valueOf(wallet.get("name")));
                 }
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Chọn ví để xem sổ cái")
-                        .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                            int walletId = UiUtils.parseInt(items.get(which).get("wallet_id"), 0);
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+                for (int i = 0; i < labels.size(); i++) {
+                    final int walletId = UiUtils.parseInt(items.get(i).get("wallet_id"), 0);
+                    actions[i] = (sheet, button) -> {
                             api.getWalletLedger(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
                                 @Override
                                 public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -297,11 +292,8 @@ public class WalletsActivity extends BaseActivity {
                                         text.append("Chưa có bút toán nào.");
                                     }
 
-                                    new AlertDialog.Builder(WalletsActivity.this)
-                                            .setTitle("Sổ cái bút toán kép")
-                                            .setMessage(text.toString())
-                                            .setPositiveButton("Đóng", null)
-                                            .show();
+                                    ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this,
+                                            ModernBottomSheetHelper.sheetMessage(WalletsActivity.this, "Sổ cái bút toán kép", text.toString()));
                                 }
 
                                 @Override
@@ -309,9 +301,11 @@ public class WalletsActivity extends BaseActivity {
                                     showNetworkError("Lỗi mạng", t);
                                 }
                             });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetRows(WalletsActivity.this,
+                        "Chọn ví để xem sổ cái", null, labels.toArray(new String[0]), actions));
             }
 
             @Override
@@ -335,14 +329,16 @@ public class WalletsActivity extends BaseActivity {
                     labels.add(String.valueOf(wallet.get("name"))
                             + (Boolean.TRUE.equals(wallet.get("is_shared")) ? " [chia sẻ]" : ""));
                 }
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Chọn ví để xem thành viên")
-                        .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                            Map<String, Object> wallet = items.get(which);
-                            showMembersDialog(UiUtils.parseInt(wallet.get("wallet_id"), 0), String.valueOf(wallet.get("name")));
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+                for (int i = 0; i < labels.size(); i++) {
+                    final Map<String, Object> wallet = items.get(i);
+                    actions[i] = (sheet, button) -> {
+                        showMembersDialog(UiUtils.parseInt(wallet.get("wallet_id"), 0), String.valueOf(wallet.get("name")));
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetRows(WalletsActivity.this,
+                        "Chọn ví để xem thành viên", null, labels.toArray(new String[0]), actions));
             }
 
             @Override
@@ -372,11 +368,16 @@ public class WalletsActivity extends BaseActivity {
                     toast(ownersOnly ? "Chức năng này chỉ dành cho chủ ví" : "Chưa có ví để xem hoạt động");
                     return;
                 }
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle(title)
-                        .setItems(labels.toArray(new String[0]), (dialog, which) -> action.run(available.get(which)))
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[available.size()];
+                for (int i = 0; i < available.size(); i++) {
+                    final Map<String, Object> picked = available.get(i);
+                    actions[i] = (sheet, button) -> {
+                        action.run(picked);
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetRows(WalletsActivity.this,
+                        title, null, labels.toArray(new String[0]), actions));
             }
 
             @Override
@@ -412,11 +413,8 @@ public class WalletsActivity extends BaseActivity {
                     labels.add(line);
                 }
                 if (labels.isEmpty()) labels.add("Chưa có hoạt động");
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Hoạt động: " + walletName)
-                        .setItems(labels.toArray(new String[0]), null)
-                        .setPositiveButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetRows(WalletsActivity.this,
+                        "Hoạt động: " + walletName, null, labels.toArray(new String[0]), null, "Đóng"));
             }
 
             @Override
@@ -444,13 +442,15 @@ public class WalletsActivity extends BaseActivity {
             threshold.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
             threshold.setText(String.valueOf(wallet.get("approval_threshold") == null ? 0 : wallet.get("approval_threshold")));
             UiUtils.styleDialogEditText(WalletsActivity.this, threshold);
-            new AlertDialog.Builder(WalletsActivity.this)
-                    .setTitle("Duyệt chi từ ngưỡng trở lên")
-                    .setMessage("Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.")
-                    .setView(threshold)
-                    .setPositiveButton("Lưu", (dialog, which) -> saveApprovalThreshold(walletId, threshold.getText().toString()))
-                    .setNegativeButton("Hủy", null)
-                    .show();
+            ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetForm(WalletsActivity.this,
+                    "Duyệt chi từ ngưỡng trở lên",
+                    ModernBottomSheetHelper.sheetBody(WalletsActivity.this,
+                            "Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.", threshold),
+                    "Lưu",
+                    (sheet, button) -> {
+                        saveApprovalThreshold(walletId, threshold.getText().toString());
+                        return true;
+                    }));
         });
     }
 
@@ -493,11 +493,16 @@ public class WalletsActivity extends BaseActivity {
                             + UiUtils.money(item.get("amount")) + "\n   " + item.get("note"));
                 }
                 if (approvals.isEmpty()) { toast("Không có khoản chi đang chờ duyệt"); return; }
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Khoản chi chờ duyệt: " + walletName)
-                        .setItems(labels.toArray(new String[0]), (dialog, which) -> showApprovalDecision(approvals.get(which), walletId, walletName))
-                        .setNegativeButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+                for (int i = 0; i < labels.size(); i++) {
+                    final Map<String, Object> approval = approvals.get(i);
+                    actions[i] = (sheet, button) -> {
+                        showApprovalDecision(approval, walletId, walletName);
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetRows(WalletsActivity.this,
+                        "Khoản chi chờ duyệt: " + walletName, null, labels.toArray(new String[0]), actions, "Đóng"));
             }
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
@@ -508,13 +513,21 @@ public class WalletsActivity extends BaseActivity {
         int approvalId = UiUtils.parseInt(approval.get("approval_id"), 0);
         String message = approval.get("requester_name") + " yêu cầu chi " + UiUtils.money(approval.get("amount"))
                 + " cho " + approval.get("category_name") + "\n" + approval.get("note");
-        new AlertDialog.Builder(this)
-                .setTitle("Xét duyệt khoản chi")
-                .setMessage(message)
-                .setPositiveButton("Duyệt", (dialog, which) -> reviewApproval(approvalId, "APPROVE", walletId, walletName))
-                .setNegativeButton("Từ chối", (dialog, which) -> reviewApproval(approvalId, "REJECT", walletId, walletName))
-                .setNeutralButton("Để sau", null)
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
+                "Xét duyệt khoản chi",
+                ModernBottomSheetHelper.sheetBody(this, message, null),
+                new String[]{"Từ chối", "Duyệt"},
+                new ModernBottomSheetHelper.SheetAction[]{
+                        (sheet, button) -> {
+                            reviewApproval(approvalId, "REJECT", walletId, walletName);
+                            return true;
+                        },
+                        (sheet, button) -> {
+                            reviewApproval(approvalId, "APPROVE", walletId, walletName);
+                            return true;
+                        }
+                },
+                "Để sau"));
     }
 
     private void reviewApproval(int approvalId, String decision, int walletId, String walletName) {
@@ -560,15 +573,27 @@ public class WalletsActivity extends BaseActivity {
                     labels.add("Ví này chưa chia sẻ cho ai. Bấm \"Chia sẻ thêm\" để thêm thành viên.");
                 }
 
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Thành viên ví " + walletName)
-                        .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                            if (which >= members.size()) return;
-                            revokeMember(walletId, walletName, members.get(which));
-                        })
-                        .setPositiveButton("Chia sẻ thêm", (dialog, which) -> showAddMemberDialog(walletId, walletName))
-                        .setNegativeButton("Đóng", null)
-                        .show();
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+                for (int i = 0; i < labels.size(); i++) {
+                    final int index = i;
+                    actions[i] = (sheet, button) -> {
+                        if (index < members.size()) {
+                            revokeMember(walletId, walletName, members.get(index));
+                        }
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetForm(WalletsActivity.this,
+                        "Thành viên ví " + walletName,
+                        ModernBottomSheetHelper.rowsView(WalletsActivity.this, labels.toArray(new String[0]), actions),
+                        new String[]{"Chia sẻ thêm"},
+                        new ModernBottomSheetHelper.SheetAction[]{
+                                (sheet, button) -> {
+                                    showAddMemberDialog(walletId, walletName);
+                                    return true;
+                                }
+                        },
+                        "Đóng"));
             }
 
             @Override
@@ -589,14 +614,12 @@ public class WalletsActivity extends BaseActivity {
         UiUtils.styleDialogEditText(WalletsActivity.this, etEmail);
         container.addView(etEmail);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Chia sẻ ví " + walletName)
-                .setView(container)
-                .setPositiveButton("Chia sẻ", (dialog, which) -> {
+        ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Chia sẻ ví " + walletName, container, "Chia sẻ", (sheet, button) -> {
                     String email = etEmail.getText().toString().trim();
                     if (email.isEmpty()) {
                         toast("Nhập email thành viên");
-                        return;
+                        return false;
                     }
                     Map<String, Object> payload = new HashMap<>();
                     payload.put("email", email);
@@ -619,9 +642,8 @@ public class WalletsActivity extends BaseActivity {
                             showNetworkError("Lỗi mạng", t);
                         }
                     });
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+                    return true;
+                }));
     }
 
     /** Thu hồi quyền truy cập ví của một thành viên (chủ ví không tự thu hồi được). */
@@ -633,58 +655,60 @@ public class WalletsActivity extends BaseActivity {
             return;
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Thu hồi quyền chia sẻ")
-                .setMessage("Thu hồi quyền truy cập ví \"" + walletName + "\" của " + member.get("full_name") + "?")
-                .setPositiveButton("Thu hồi", (dialog, which) -> api.removeWalletMember(bearerToken, walletId, memberId)
-                        .enqueue(new Callback<Map<String, Object>>() {
-                            @Override
-                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                                if (handleUnauthorized(response)) return;
-                                if (response.isSuccessful()) {
-                                    toast("Đã thu hồi quyền chia sẻ ví");
-                                    loadWallets();
-                                    showMembersDialog(walletId, walletName);
-                                } else {
-                                    showApiError("Không thu hồi được", response);
-                                }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
+                "Thu hồi quyền chia sẻ",
+                "Thu hồi quyền truy cập ví \"" + walletName + "\" của " + member.get("full_name") + "?",
+                "Thu hồi",
+                (sheet, button) -> {
+                    api.removeWalletMember(bearerToken, walletId, memberId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful()) {
+                                toast("Đã thu hồi quyền chia sẻ ví");
+                                loadWallets();
+                                showMembersDialog(walletId, walletName);
+                            } else {
+                                showApiError("Không thu hồi được", response);
                             }
+                        }
 
-                            @Override
-                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                                showNetworkError("Lỗi mạng", t);
-                            }
-                        }))
-                .setNegativeButton("Hủy", null)
-                .show();
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi mạng", t);
+                        }
+                    });
+                    return true;
+                }));
     }
 
     private void confirmArchive(int position) {
         Map<String, Object> wallet = wallets.get(position);
         int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
-        new AlertDialog.Builder(this)
-                .setTitle("Lưu trữ ví")
-                .setMessage("Lưu trữ ví \"" + wallet.get("name") + "\"? Lịch sử giao dịch vẫn được giữ lại.")
-                .setPositiveButton("Lưu trữ", (dialog, which) -> api.archiveWallet(bearerToken, walletId)
-                        .enqueue(new Callback<Map<String, Object>>() {
-                            @Override
-                            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                                if (handleUnauthorized(response)) return;
-                                if (response.isSuccessful()) {
-                                    toast("Đã lưu trữ ví");
-                                    loadWallets();
-                                } else {
-                                    showApiError("Không lưu trữ được", response);
-                                }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
+                "Lưu trữ ví",
+                "Lưu trữ ví \"" + wallet.get("name") + "\"? Lịch sử giao dịch vẫn được giữ lại.",
+                "Lưu trữ",
+                (sheet, button) -> {
+                    api.archiveWallet(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful()) {
+                                toast("Đã lưu trữ ví");
+                                loadWallets();
+                            } else {
+                                showApiError("Không lưu trữ được", response);
                             }
+                        }
 
-                            @Override
-                            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                                showNetworkError("Lỗi mạng", t);
-                            }
-                        }))
-                .setNegativeButton("Hủy", null)
-                .show();
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi mạng", t);
+                        }
+                    });
+                    return true;
+                }));
     }
 
     private void showWalletActions(int position) {
@@ -697,14 +721,19 @@ public class WalletsActivity extends BaseActivity {
         String[] actions = shared
                 ? new String[]{"Lưu trữ ví (giữ lịch sử)"}
                 : new String[]{"Lưu trữ ví (giữ lịch sử)", "Xóa ví và toàn bộ lịch sử"};
-        new AlertDialog.Builder(this)
-                .setTitle(String.valueOf(wallet.get("name")))
-                .setItems(actions, (dialog, which) -> {
-                    if (which == 0) confirmArchive(position);
-                    else confirmDeleteHistory(position);
-                })
-                .setNegativeButton("Đóng", null)
-                .show();
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                String.valueOf(wallet.get("name")), null, actions,
+                new ModernBottomSheetHelper.SheetAction[]{
+                        (sheet, button) -> {
+                            confirmArchive(position);
+                            return true;
+                        },
+                        (sheet, button) -> {
+                            confirmDeleteHistory(position);
+                            return true;
+                        }
+                },
+                "Đóng"));
     }
 
     private void confirmDeleteHistory(int position) {
@@ -722,51 +751,44 @@ public class WalletsActivity extends BaseActivity {
         UiUtils.styleDialogEditText(WalletsActivity.this, confirmationName);
         content.addView(confirmationName);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Xóa ví và lịch sử vĩnh viễn")
-                .setView(content)
-                .setPositiveButton("Xóa vĩnh viễn", null)
-                .setNegativeButton("Hủy", null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            Button deleteButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            deleteButton.setEnabled(false);
-            confirmationName.addTextChangedListener(new android.text.TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    deleteButton.setEnabled(walletName.equals(s.toString().trim()));
-                }
-                @Override public void afterTextChanged(android.text.Editable editable) { }
-            });
-            deleteButton.setOnClickListener(button -> {
-                deleteButton.setEnabled(false);
-                api.deleteWalletAndHistory(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
-                    @Override
-                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                        if (handleUnauthorized(response)) return;
-                        if (!response.isSuccessful() || response.body() == null) {
-                            deleteButton.setEnabled(true);
-                            showApiError("Không xóa được ví", response);
-                            return;
+        BottomSheetDialog dialog = ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Xóa ví và lịch sử vĩnh viễn", content, "Xóa vĩnh viễn", (sheet, confirmButton) -> {
+                    confirmButton.setEnabled(false);
+                    api.deleteWalletAndHistory(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (!response.isSuccessful() || response.body() == null) {
+                                confirmButton.setEnabled(true);
+                                showApiError("Không xóa được ví", response);
+                                return;
+                            }
+                            if (offline != null) offline.clearWalletHistory(walletId);
+                            Map<String, Object> deleted = response.body().get("deleted") instanceof Map
+                                    ? (Map<String, Object>) response.body().get("deleted") : new HashMap<>();
+                            toast("Đã xóa ví và lịch sử: " + deleted.getOrDefault("transactions", 0)
+                                    + " giao dịch, " + deleted.getOrDefault("debts", 0) + " khoản nợ");
+                            sheet.dismiss();
+                            loadWallets();
                         }
-                        if (offline != null) offline.clearWalletHistory(walletId);
-                        Map<String, Object> deleted = response.body().get("deleted") instanceof Map
-                                ? (Map<String, Object>) response.body().get("deleted") : new HashMap<>();
-                        toast("Đã xóa ví và lịch sử: " + deleted.getOrDefault("transactions", 0)
-                                + " giao dịch, " + deleted.getOrDefault("debts", 0) + " khoản nợ");
-                        dialog.dismiss();
-                        loadWallets();
-                    }
 
-                    @Override
-                    public void onFailure(Call<Map<String, Object>> call, Throwable error) {
-                        deleteButton.setEnabled(true);
-                        showNetworkError("Không kết nối được", error);
-                    }
-                });
-            });
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable error) {
+                            confirmButton.setEnabled(true);
+                            showNetworkError("Không kết nối được", error);
+                        }
+                    });
+                    return false;
+                }));
+        Button deleteButton = dialog.findViewById(R.id.btnSave);
+        deleteButton.setEnabled(false);
+        confirmationName.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                deleteButton.setEnabled(walletName.equals(s.toString().trim()));
+            }
+            @Override public void afterTextChanged(android.text.Editable editable) { }
         });
-        dialog.show();
     }
 
 // dialogContainer moved to UiUtils
@@ -806,10 +828,8 @@ public class WalletsActivity extends BaseActivity {
                 UiUtils.styleDialogEditText(WalletsActivity.this, etNote);
                 container.addView(etNote);
 
-                new AlertDialog.Builder(WalletsActivity.this)
-                        .setTitle("Đối chiếu số dư ví")
-                        .setView(container)
-                        .setPositiveButton("Kiểm tra", (dialog, which) -> {
+                ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this,
+                        ModernBottomSheetHelper.sheetForm(WalletsActivity.this, "Đối chiếu số dư ví", container, "Kiểm tra", (sheet, button) -> {
                             int walletId = UiUtils.parseInt(items.get(spWallet.getSelectedItemPosition()).get("wallet_id"), 0);
                             double actual = UiUtils.parseAmount(etActual.getText().toString());
                             final String note = etNote.getText().toString().trim();
@@ -833,15 +853,17 @@ public class WalletsActivity extends BaseActivity {
                                         return;
                                     }
 
-                                    new AlertDialog.Builder(WalletsActivity.this)
-                                            .setTitle("Xác nhận điều chỉnh")
-                                            .setMessage(recon.get("message")
+                                    ModernBottomSheetHelper.showBottomSheet(WalletsActivity.this, ModernBottomSheetHelper.sheetConfirm(WalletsActivity.this,
+                                            "Xác nhận điều chỉnh",
+                                            recon.get("message")
                                                     + "\n\nSổ sách: " + UiUtils.money(recon.get("book_balance"))
                                                     + "\nThực tế: " + UiUtils.money(recon.get("actual_balance"))
-                                                    + "\nLệch: " + UiUtils.money(recon.get("difference")))
-                                            .setPositiveButton("Ghi điều chỉnh", (confirm, which) -> applyReconcile(walletId, actual, note))
-                                            .setNegativeButton("Hủy", null)
-                                            .show();
+                                                    + "\nLệch: " + UiUtils.money(recon.get("difference")),
+                                            "Ghi điều chỉnh",
+                                            (confirmSheet, confirmButton) -> {
+                                                applyReconcile(walletId, actual, note);
+                                                return true;
+                                            }));
                                 }
 
                                 @Override
@@ -849,9 +871,8 @@ public class WalletsActivity extends BaseActivity {
                                     showNetworkError("Lỗi mạng", t);
                                 }
                             });
-                        })
-                        .setNegativeButton("Hủy", null)
-                        .show();
+                            return true;
+                        }));
             }
 
             @Override
