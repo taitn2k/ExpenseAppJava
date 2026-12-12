@@ -46,8 +46,10 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     // WorkManager: kiểm tra thông báo định kỳ cả khi app đã đóng
     implementation("androidx.work:work-runtime:2.10.0")
-    // OCR chạy trên thiết bị; ảnh hóa đơn không cần tải lên máy chủ.
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+// Thư viện biểu đồ MPAndroidChart
+implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+// OCR chạy trên thiết bị; ảnh hóa đơn không cần tải lên máy chủ.
+implementation("com.google.mlkit:text-recognition:16.0.1")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

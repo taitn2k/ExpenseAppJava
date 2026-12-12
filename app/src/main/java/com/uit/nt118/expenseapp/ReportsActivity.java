@@ -1,10 +1,25 @@
 package com.uit.nt118.expenseapp;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.view.View;
+
+import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.charts.PieChart;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.PieData;
+import com.github.mikephil.charting.data.PieDataSet;
+import com.github.mikephil.charting.data.PieEntry;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
+import com.github.mikephil.charting.formatter.PercentFormatter;
+import com.github.mikephil.charting.utils.ColorTemplate;
 
 import java.util.ArrayList;
 import java.text.DecimalFormat;
@@ -34,7 +49,7 @@ public class ReportsActivity extends BaseActivity {
 
     private Spinner spType;
     private EditText etMonth;
-    private TextView tvBody;
+    private android.widget.FrameLayout chartContainer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,7 +60,7 @@ public class ReportsActivity extends BaseActivity {
 
         spType = findViewById(R.id.spReportType);
         etMonth = findViewById(R.id.etReportMonth);
-        tvBody = findViewById(R.id.tvReportBody);
+        chartContainer = findViewById(R.id.chartContainer);
 
         spType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, REPORT_TYPES));
         spType.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -80,35 +95,35 @@ public class ReportsActivity extends BaseActivity {
         setLoading(true);
         switch (position) {
             case 1:
-                api.getReportCategories(bearerToken, query()).enqueue(handler("Báo cáo theo danh mục", body -> renderCategories(body)));
+                api.getReportCategories(bearerToken, query()).enqueue(chartHandler("Báo cáo theo danh mục", this::renderCategoryPieChart));
                 break;
             case 2:
-                api.getReportMonthly(bearerToken, query()).enqueue(handler("Báo cáo theo tháng", body -> renderMonthly(body)));
+                api.getReportMonthly(bearerToken, query()).enqueue(chartHandler("Báo cáo theo tháng", this::renderMonthlyBarChart));
                 break;
             case 3:
-                api.getReportCompare(bearerToken, query()).enqueue(handler("So sánh với kỳ trước", body -> renderCompare(body)));
+                api.getReportCompare(bearerToken, query()).enqueue(chartHandler("So sánh với kỳ trước", this::renderCompareBarChart));
                 break;
             case 4:
-                api.getReportTopExpenses(bearerToken, query()).enqueue(handler("Top khoản chi", body -> renderTop(body)));
+                api.getReportTopExpenses(bearerToken, query()).enqueue(chartHandler("Top khoản chi", this::renderTopPieChart));
                 break;
             case 5:
-                api.getReportForecast(bearerToken, query()).enqueue(handler("Dự báo cuối tháng", body -> renderForecast(body)));
+                api.getReportForecast(bearerToken, query()).enqueue(chartHandler("Dự báo cuối tháng", this::renderForecastChart));
                 break;
             case 6:
-                api.getReportCashflow(bearerToken, query()).enqueue(handler("Dòng tiền theo ngày", body -> renderCashflow(body)));
+                api.getReportCashflow(bearerToken, query()).enqueue(chartHandler("Dòng tiền theo ngày", this::renderCashflowChart));
                 break;
             default:
-                api.getDashboard(bearerToken, query()).enqueue(handler("Tổng quan", body -> renderDashboard(body)));
+                api.getDashboard(bearerToken, query()).enqueue(chartHandler("Tổng quan", this::renderDashboardPieChart));
                 break;
         }
     }
 
-    private interface Renderer {
-        String render(Map<String, Object> body);
+    private interface ChartRenderer {
+        void render(Map<String, Object> body);
     }
 
-    /** Gọi API và đổ kết quả vào TextView theo hàm render. */
-    private Callback<Map<String, Object>> handler(String title, Renderer renderer) {
+    /** Gọi API và vẽ biểu đồ theo hàm render. */
+    private Callback<Map<String, Object>> chartHandler(String title, ChartRenderer renderer) {
         return new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -118,7 +133,8 @@ public class ReportsActivity extends BaseActivity {
                     showApiError("Không tải được " + title, response);
                     return;
                 }
-                tvBody.setText(title + "\n\n" + renderer.render(response.body()));
+                chartContainer.removeAllViews();
+                renderer.render(response.body());
             }
 
             @Override
@@ -332,6 +348,276 @@ public class ReportsActivity extends BaseActivity {
                 showNetworkError("Lỗi mạng", t);
             }
         });
+    }
+
+    private static float toFloat(Object val) {
+        if (val instanceof Number) return ((Number) val).floatValue();
+        if (val != null) {
+            try { return Float.parseFloat(String.valueOf(val)); } catch (NumberFormatException ignored) {}
+        }
+        return 0f;
+    }
+
+    private void renderDashboardPieChart(Map<String, Object> body) {
+        PieChart pieChart = new PieChart(this);
+        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        pieChart.getDescription().setEnabled(false);
+        pieChart.setUsePercentValues(true);
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleColor(Color.TRANSPARENT);
+        pieChart.setTransparentCircleRadius(58f);
+
+        Map<String, Object> totals = asMap(body.get("month_totals"));
+        String centerText = "Tổng chi\n" + UiUtils.money(totals.get("expense"));
+        pieChart.setCenterText(centerText);
+        pieChart.setCenterTextSize(14f);
+        pieChart.setCenterTextColor(Color.WHITE);
+
+        List<PieEntry> entries = new ArrayList<>();
+        for (Map<String, Object> item : list(body.get("top_categories"))) {
+            float val = toFloat(item.get("total_amount"));
+            if (val > 0) {
+                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
+            }
+        }
+
+        if (entries.isEmpty()) {
+            entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
+        }
+
+        PieDataSet dataSet = new PieDataSet(entries, "Danh mục chi tiêu");
+        dataSet.setColors(ColorTemplate.COLORFUL_COLORS);
+        dataSet.setSliceSpace(3f);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.WHITE);
+        dataSet.setValueFormatter(new PercentFormatter(pieChart));
+
+        PieData data = new PieData(dataSet);
+        pieChart.setData(data);
+        pieChart.getLegend().setTextColor(Color.WHITE);
+        pieChart.invalidate();
+
+        chartContainer.addView(pieChart);
+    }
+
+    private void renderCategoryPieChart(Map<String, Object> body) {
+        PieChart pieChart = new PieChart(this);
+        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        pieChart.getDescription().setEnabled(false);
+        pieChart.setUsePercentValues(true);
+
+        List<PieEntry> entries = new ArrayList<>();
+        for (Map<String, Object> item : list(body.get("items"))) {
+            float val = toFloat(item.get("total_amount"));
+            if (val > 0) {
+                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
+            }
+        }
+
+        if (entries.isEmpty()) {
+            entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
+        }
+
+        PieDataSet dataSet = new PieDataSet(entries, "Báo cáo danh mục");
+        dataSet.setColors(ColorTemplate.JOYFUL_COLORS);
+        dataSet.setSliceSpace(2f);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.WHITE);
+        dataSet.setValueFormatter(new PercentFormatter(pieChart));
+
+        PieData data = new PieData(dataSet);
+        pieChart.setData(data);
+        pieChart.getLegend().setTextColor(Color.WHITE);
+        pieChart.invalidate();
+
+        chartContainer.addView(pieChart);
+    }
+
+    private void renderMonthlyBarChart(Map<String, Object> body) {
+        BarChart barChart = new BarChart(this);
+        barChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        barChart.getDescription().setEnabled(false);
+
+        List<BarEntry> incomeEntries = new ArrayList<>();
+        List<BarEntry> expenseEntries = new ArrayList<>();
+        List<String> months = new ArrayList<>();
+
+        List<Map<String, Object>> monthList = list(body.get("months"));
+        for (int i = 0; i < monthList.size(); i++) {
+            Map<String, Object> item = monthList.get(i);
+            months.add(String.valueOf(item.get("month")));
+            incomeEntries.add(new BarEntry(i, toFloat(item.get("income"))));
+            expenseEntries.add(new BarEntry(i, toFloat(item.get("expense"))));
+        }
+
+        BarDataSet setIncome = new BarDataSet(incomeEntries, "Thu");
+        setIncome.setColor(Color.parseColor("#2ECC71"));
+
+        BarDataSet setExpense = new BarDataSet(expenseEntries, "Chi");
+        setExpense.setColor(Color.parseColor("#E74C3C"));
+
+        BarData data = new BarData(setIncome, setExpense);
+        float groupSpace = 0.3f;
+        float barSpace = 0.05f;
+        float barWidth = 0.3f;
+        data.setBarWidth(barWidth);
+
+        barChart.setData(data);
+        if (!months.isEmpty()) {
+            barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(months));
+            barChart.getXAxis().setGranularity(1f);
+            barChart.getXAxis().setCenterAxisLabels(true);
+            barChart.getXAxis().setTextColor(Color.WHITE);
+            barChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+            barChart.groupBars(0, groupSpace, barSpace);
+        }
+
+        barChart.getAxisLeft().setTextColor(Color.WHITE);
+        barChart.getAxisRight().setEnabled(false);
+        barChart.getLegend().setTextColor(Color.WHITE);
+        barChart.invalidate();
+
+        chartContainer.addView(barChart);
+    }
+
+    private void renderCompareBarChart(Map<String, Object> body) {
+        BarChart barChart = new BarChart(this);
+        barChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        barChart.getDescription().setEnabled(false);
+
+        Map<String, Object> current = asMap(body.get("current_period"));
+        Map<String, Object> previous = asMap(body.get("previous_period"));
+
+        List<BarEntry> currentEntries = new ArrayList<>();
+        List<BarEntry> previousEntries = new ArrayList<>();
+
+        currentEntries.add(new BarEntry(0, toFloat(current.get("income"))));
+        currentEntries.add(new BarEntry(1, toFloat(current.get("expense"))));
+
+        previousEntries.add(new BarEntry(0, toFloat(previous.get("income"))));
+        previousEntries.add(new BarEntry(1, toFloat(previous.get("expense"))));
+
+        BarDataSet setCurr = new BarDataSet(currentEntries, "Kỳ này");
+        setCurr.setColor(Color.parseColor("#3498DB"));
+
+        BarDataSet setPrev = new BarDataSet(previousEntries, "Kỳ trước");
+        setPrev.setColor(Color.parseColor("#9B59B6"));
+
+        BarData data = new BarData(setCurr, setPrev);
+        float groupSpace = 0.3f;
+        float barSpace = 0.05f;
+        float barWidth = 0.3f;
+        data.setBarWidth(barWidth);
+
+        barChart.setData(data);
+        List<String> labels = new ArrayList<>();
+        labels.add("Thu");
+        labels.add("Chi");
+
+        barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        barChart.getXAxis().setGranularity(1f);
+        barChart.getXAxis().setCenterAxisLabels(true);
+        barChart.getXAxis().setTextColor(Color.WHITE);
+        barChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+        barChart.groupBars(0, groupSpace, barSpace);
+
+        barChart.getAxisLeft().setTextColor(Color.WHITE);
+        barChart.getAxisRight().setEnabled(false);
+        barChart.getLegend().setTextColor(Color.WHITE);
+        barChart.invalidate();
+
+        chartContainer.addView(barChart);
+    }
+
+    private void renderTopPieChart(Map<String, Object> body) {
+        PieChart pieChart = new PieChart(this);
+        pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        pieChart.getDescription().setEnabled(false);
+        pieChart.setUsePercentValues(true);
+
+        List<PieEntry> entries = new ArrayList<>();
+        for (Map<String, Object> item : list(body.get("top_categories"))) {
+            float val = toFloat(item.get("total_amount"));
+            if (val > 0) {
+                entries.add(new PieEntry(val, String.valueOf(item.get("name"))));
+            }
+        }
+
+        if (entries.isEmpty()) {
+            entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
+        }
+
+        PieDataSet dataSet = new PieDataSet(entries, "Top khoản chi");
+        dataSet.setColors(ColorTemplate.MATERIAL_COLORS);
+        dataSet.setSliceSpace(2f);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.WHITE);
+        dataSet.setValueFormatter(new PercentFormatter(pieChart));
+
+        PieData data = new PieData(dataSet);
+        pieChart.setData(data);
+        pieChart.getLegend().setTextColor(Color.WHITE);
+        pieChart.invalidate();
+
+        chartContainer.addView(pieChart);
+    }
+
+    private void renderForecastChart(Map<String, Object> body) {
+        TextView tv = new TextView(this);
+        tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(14f);
+        tv.setPadding(16, 16, 16, 16);
+        tv.setText(renderForecastText(body));
+        chartContainer.addView(tv);
+    }
+
+    private void renderCashflowChart(Map<String, Object> body) {
+        TextView tv = new TextView(this);
+        tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(14f);
+        tv.setPadding(16, 16, 16, 16);
+        tv.setText(renderCashflowText(body));
+        chartContainer.addView(tv);
+    }
+
+    private String renderForecastText(Map<String, Object> body) {
+        StringBuilder text = new StringBuilder();
+        text.append("Dự báo tháng ").append(body.get("month")).append("\n");
+        text.append("Đã chi: ").append(UiUtils.money(body.get("spent_so_far")))
+                .append(" (").append(body.get("days_elapsed")).append("/").append(body.get("days_in_month")).append(" ngày)\n");
+        text.append("Trung bình/ngày: ").append(UiUtils.money(body.get("daily_average"))).append("\n");
+        text.append("Dự báo cả tháng: ").append(UiUtils.money(body.get("projected_expense"))).append("\n");
+        return text.toString();
+    }
+
+    private String renderCashflowText(Map<String, Object> body) {
+        StringBuilder text = new StringBuilder("Dòng tiền " + body.get("from") + " -> " + body.get("to") + "\n\n");
+        for (Map<String, Object> item : list(body.get("days"))) {
+            text.append(item.get("date")).append(": +").append(UiUtils.money(item.get("income")))
+                    .append(" / -").append(UiUtils.money(item.get("expense"))).append("\n");
+        }
+        return text.toString();
     }
 
     @SuppressWarnings("unchecked")
