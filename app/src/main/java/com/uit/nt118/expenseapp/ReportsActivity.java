@@ -7,9 +7,11 @@ import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.Chart;
 import com.github.mikephil.charting.charts.PieChart;
@@ -67,6 +69,14 @@ public class ReportsActivity extends BaseActivity {
     /** Số miếng bánh tối đa trước khi gộp phần nhỏ lại thành "Khác". */
     private static final int MAX_PIE_SLICES = 6;
 
+    /**
+     * Chiều cao cố định của lịch dòng tiền: hàng tổng, hàng thứ, mỗi tuần. Chọn số nhỏ để tháng 5
+     * tuần nằm gọn trong màn hình; tháng 6 tuần tràn xuống dưới một chút và cuộn được.
+     */
+    private static final int CALENDAR_SUMMARY_DP = 50;
+    private static final int CALENDAR_HEADER_DP = 24;
+    private static final int CALENDAR_ROW_DP = 52;
+
     /** Loại báo cáo đang chọn (chỉ số trong REPORT_TYPES) và tháng đang xem. */
     private int selectedType = 0;
     private int reportYear;
@@ -100,6 +110,8 @@ public class ReportsActivity extends BaseActivity {
 
         findViewById(R.id.btnPrevMonth).setOnClickListener(v -> shiftMonth(-1));
         findViewById(R.id.btnNextMonth).setOnClickListener(v -> shiftMonth(1));
+        // Bấm vào nhãn tháng để chọn thẳng năm/tháng, không phải bấm nút lùi/tiến nhiều lần.
+        tvMonth.setOnClickListener(v -> showMonthPicker());
 
         buildTypeChips();
         swipeRefresh.setColorSchemeColors(getColor(R.color.accent));
@@ -120,7 +132,101 @@ public class ReportsActivity extends BaseActivity {
     }
 
     private void updateMonthLabel() {
-        tvMonth.setText(String.format(Locale.US, "Tháng %02d/%d", reportMonth, reportYear));
+        // Mũi tên nhỏ cho biết bấm vào nhãn là mở được bảng chọn tháng.
+        tvMonth.setText(String.format(Locale.US, "Tháng %02d/%d ▾", reportMonth, reportYear));
+    }
+
+    /**
+     * Bảng chọn tháng: lùi/tiến năm rồi bấm thẳng tháng cần xem, thay vì phải bấm nút lùi/tiến
+     * nhiều lần. Hai nút &lt; &gt; trên màn hình vẫn giữ để nhích nhanh một tháng.
+     */
+    private void showMonthPicker() {
+        final int[] pickerYear = {reportYear};
+        final BottomSheetDialog[] holder = new BottomSheetDialog[1];
+
+        LinearLayout container = UiUtils.dialogContainer(this);
+
+        LinearLayout yearRow = new LinearLayout(this);
+        yearRow.setOrientation(LinearLayout.HORIZONTAL);
+        yearRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        android.widget.ImageButton btnPrevYear = yearButton(R.drawable.ic_chevron_left, "Năm trước");
+        android.widget.ImageButton btnNextYear = yearButton(R.drawable.ic_chevron_right, "Năm sau");
+        TextView tvYear = new TextView(this);
+        tvYear.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        tvYear.setGravity(android.view.Gravity.CENTER);
+        tvYear.setTextColor(getColor(R.color.text_primary));
+        tvYear.setTextSize(17f);
+        tvYear.setTypeface(null, Typeface.BOLD);
+        yearRow.addView(btnPrevYear);
+        yearRow.addView(tvYear);
+        yearRow.addView(btnNextYear);
+        container.addView(yearRow);
+
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        gridParams.topMargin = dp(10);
+        grid.setLayoutParams(gridParams);
+        container.addView(grid);
+
+        final Runnable[] render = new Runnable[1];
+        render[0] = () -> {
+            tvYear.setText(String.valueOf(pickerYear[0]));
+            grid.removeAllViews();
+            for (int row = 0; row < 4; row++) {
+                LinearLayout monthRow = new LinearLayout(this);
+                monthRow.setOrientation(LinearLayout.HORIZONTAL);
+                for (int column = 0; column < 3; column++) {
+                    final int month = row * 3 + column + 1;
+                    boolean selected = pickerYear[0] == reportYear && month == reportMonth;
+                    TextView cell = new TextView(this);
+                    cell.setLayoutParams(cellParams(LinearLayout.LayoutParams.WRAP_CONTENT));
+                    cell.setGravity(android.view.Gravity.CENTER);
+                    cell.setPadding(0, dp(12), 0, dp(12));
+                    cell.setTextSize(14f);
+                    cell.setText("Tháng " + month);
+                    cell.setBackgroundResource(selected ? R.drawable.bg_chip_on : R.drawable.bg_input);
+                    cell.setTextColor(getColor(selected ? R.color.accent : R.color.text_primary));
+                    if (selected) cell.setTypeface(null, Typeface.BOLD);
+                    cell.setOnClickListener(v -> {
+                        reportYear = pickerYear[0];
+                        reportMonth = month;
+                        updateMonthLabel();
+                        loadReport(selectedType);
+                        if (holder[0] != null) holder[0].dismiss();
+                    });
+                    monthRow.addView(cell);
+                }
+                grid.addView(monthRow);
+            }
+        };
+
+        btnPrevYear.setOnClickListener(v -> {
+            pickerYear[0]--;
+            render[0].run();
+        });
+        btnNextYear.setOnClickListener(v -> {
+            pickerYear[0]++;
+            render[0].run();
+        });
+        render[0].run();
+
+        holder[0] = ModernBottomSheetHelper.showBottomSheet(this,
+                ModernBottomSheetHelper.sheetForm(this, "Chọn tháng", container));
+    }
+
+    /** Nút lùi/tiến năm trong bảng chọn tháng. */
+    private android.widget.ImageButton yearButton(int iconRes, String description) {
+        android.widget.ImageButton button = new android.widget.ImageButton(this);
+        button.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
+        button.setBackgroundResource(R.drawable.bg_input);
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        button.setImageResource(iconRes);
+        button.setColorFilter(getColor(R.color.text_primary));
+        button.setContentDescription(description);
+        return button;
     }
 
     /** Chip chọn loại báo cáo: cùng kiểu chip đang dùng ở bộ lọc màn hình chính. */
@@ -305,6 +411,8 @@ public class ReportsActivity extends BaseActivity {
                     return;
                 }
                 chartContainer.removeAllViews();
+                // Biểu đồ tròn/cột dùng chiều cao cố định; lịch tháng tự đổi lại ở dưới.
+                setChartContainerHeight(0);
                 renderer.render(response.body());
             }
 
@@ -853,41 +961,183 @@ public class ReportsActivity extends BaseActivity {
         chartContainer.addView(tv);
     }
 
-    /** Dòng tiền theo ngày: cột nhóm Thu/Chi, bỏ những ngày không phát sinh để biểu đồ khỏi bị loãng. */
+    /** Dòng tiền theo ngày dạng lịch tháng: mỗi ô một ngày kèm số thu (xanh) và chi (đỏ). */
     private void renderCashflowChart(Map<String, Object> body) {
-        List<String> labels = new ArrayList<>();
-        List<Float> income = new ArrayList<>();
-        List<Float> expense = new ArrayList<>();
-        for (Map<String, Object> item : list(body.get("days"))) {
-            float incomeValue = toFloat(item.get("income"));
-            float expenseValue = toFloat(item.get("expense"));
-            if (incomeValue == 0f && expenseValue == 0f) continue;
-            labels.add(shortDate(String.valueOf(item.get("date"))));
-            income.add(incomeValue);
-            expense.add(expenseValue);
-        }
-
-        if (labels.isEmpty()) {
-            TextView tv = new TextView(this);
-            tv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-            tv.setGravity(android.view.Gravity.CENTER);
-            tv.setTextColor(getColor(R.color.text_muted));
-            tv.setTextSize(14f);
-            tv.setText("Không có phát sinh trong kỳ");
-            chartContainer.addView(tv);
-            return;
-        }
-
-        chartContainer.addView(buildGroupedBarChart(labels, income, expense, "Thu", "Chi",
-                getColor(R.color.income), getColor(R.color.expense)));
+        chartContainer.addView(buildCashflowCalendar(body));
     }
 
-    /** "2026-12-04" -> "04/12" cho nhãn trục hoành. */
-    private static String shortDate(String isoDate) {
-        String[] parts = String.valueOf(isoDate).split("-");
-        return parts.length == 3 ? parts[2] + "/" + parts[1] : isoDate;
+    /**
+     * Lịch tháng của dòng tiền: hàng tổng thu/chi/chênh lệch, hàng thứ trong tuần, rồi lưới 7 cột.
+     * Ngày không phát sinh vẫn hiện ô trống để nhìn được cả tháng.
+     */
+    private View buildCashflowCalendar(Map<String, Object> body) {
+        Map<String, float[]> byDay = new HashMap<>();
+        float totalIncome = 0f;
+        float totalExpense = 0f;
+        for (Map<String, Object> item : list(body.get("days"))) {
+            float income = toFloat(item.get("income"));
+            float expense = toFloat(item.get("expense"));
+            byDay.put(String.valueOf(item.get("date")), new float[]{income, expense});
+            totalIncome += income;
+            totalExpense += expense;
+        }
+
+        LinearLayout calendar = new LinearLayout(this);
+        calendar.setOrientation(LinearLayout.VERTICAL);
+        calendar.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        calendar.addView(calendarSummary(totalIncome, totalExpense));
+        calendar.addView(weekdayHeader());
+
+        java.util.Calendar first = java.util.Calendar.getInstance();
+        first.set(reportYear, reportMonth - 1, 1);
+        int daysInMonth = first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        // Tuần bắt đầu từ thứ Hai: DAY_OF_WEEK của thứ Hai là 2 nên dịch về 0.
+        int offset = (first.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7;
+
+        // Mỗi hàng có chiều cao cố định và khung chứa được đặt đúng tổng chiều cao đó. Không dùng
+        // wrap_content cho các hàng: LinearLayout đo hàng theo phần chỗ còn lại nên hàng đầu nuốt
+        // hết chỗ và các tuần sau bị co về 0 (đã đo được c2=520px, c3..c6=0).
+        int weeks = (offset + daysInMonth + 6) / 7;
+        setChartContainerHeight(dp(CALENDAR_SUMMARY_DP + CALENDAR_HEADER_DP
+                + weeks * CALENDAR_ROW_DP + 16));
+
+        int day = 1;
+        int cell = 0;
+        while (day <= daysInMonth) {
+            LinearLayout week = new LinearLayout(this);
+            week.setOrientation(LinearLayout.HORIZONTAL);
+            week.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(CALENDAR_ROW_DP)));
+            for (int column = 0; column < 7; column++, cell++) {
+                if (cell < offset || day > daysInMonth) {
+                    week.addView(emptyCalendarCell());
+                } else {
+                    week.addView(calendarDayCell(day, byDay));
+                    day++;
+                }
+            }
+            calendar.addView(week);
+        }
+        return calendar;
+    }
+
+    /** Hàng tổng của tháng đang xem: tổng thu, tổng chi và chênh lệch. */
+    private View calendarSummary(float totalIncome, float totalExpense) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(CALENDAR_SUMMARY_DP)));
+        row.setBackgroundResource(R.drawable.bg_input);
+        int padding = dp(10);
+        row.setPadding(padding, padding, padding, padding);
+        row.addView(summaryColumn("Tổng thu", compactMoney(totalIncome), R.color.income));
+        row.addView(summaryColumn("Tổng chi", compactMoney(totalExpense), R.color.expense));
+        float net = totalIncome - totalExpense;
+        row.addView(summaryColumn("Chênh lệch", compactMoney(net), net < 0 ? R.color.expense : R.color.income));
+        return row;
+    }
+
+    private View summaryColumn(String label, String value, int colorRes) {
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        column.setGravity(android.view.Gravity.CENTER);
+
+        TextView tvLabel = new TextView(this);
+        tvLabel.setText(label);
+        tvLabel.setTextSize(10f);
+        tvLabel.setTextColor(getColor(R.color.text_muted));
+        column.addView(tvLabel);
+
+        TextView tvValue = new TextView(this);
+        tvValue.setText(value);
+        tvValue.setTextSize(13f);
+        tvValue.setTypeface(null, Typeface.BOLD);
+        tvValue.setTextColor(getColor(colorRes));
+        column.addView(tvValue);
+        return column;
+    }
+
+    /** Hàng thứ trong tuần, tuần bắt đầu từ thứ Hai. */
+    private View weekdayHeader() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(CALENDAR_HEADER_DP)));
+        for (String label : new String[]{"T2", "T3", "T4", "T5", "T6", "T7", "CN"}) {
+            TextView tv = new TextView(this);
+            tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setText(label);
+            tv.setTextSize(11f);
+            tv.setTextColor(getColor(R.color.text_muted));
+            row.addView(tv);
+        }
+        return row;
+    }
+
+    /** Một ô ngày: số ngày, rồi số tiền thu (xanh) và chi (đỏ) nếu ngày đó có phát sinh. */
+    private View calendarDayCell(int day, Map<String, float[]> byDay) {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setLayoutParams(cellParams(LinearLayout.LayoutParams.MATCH_PARENT));
+        cell.setBackgroundResource(R.drawable.bg_input);
+        cell.setPadding(dp(4), dp(3), dp(4), dp(3));
+
+        TextView tvDay = new TextView(this);
+        tvDay.setText(String.valueOf(day));
+        tvDay.setTextSize(11f);
+        tvDay.setTextColor(getColor(R.color.text_secondary));
+        cell.addView(tvDay);
+
+        float[] values = byDay.get(String.format(Locale.US, "%04d-%02d-%02d", reportYear, reportMonth, day));
+        if (values != null) {
+            if (values[0] > 0f) cell.addView(calendarAmount(values[0], R.color.income));
+            if (values[1] > 0f) cell.addView(calendarAmount(values[1], R.color.expense));
+        }
+        return cell;
+    }
+
+    /** Ô trống giữ đúng vị trí cột cho những ngày không thuộc tháng đang xem. */
+    private View emptyCalendarCell() {
+        View cell = new View(this);
+        cell.setLayoutParams(cellParams(LinearLayout.LayoutParams.MATCH_PARENT));
+        return cell;
+    }
+
+    /** Tham số một ô lưới: rộng chia đều, cao theo tham số, cách nhau 2dp. */
+    private LinearLayout.LayoutParams cellParams(int height) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, height, 1f);
+        int gap = dp(2);
+        params.setMargins(gap, gap, gap, gap);
+        return params;
+    }
+
+    private TextView calendarAmount(float value, int colorRes) {
+        TextView tv = new TextView(this);
+        tv.setText(compactMoney(value));
+        tv.setTextSize(9f);
+        tv.setMaxLines(1);
+        tv.setTextColor(getColor(colorRes));
+        return tv;
+    }
+
+    /**
+     * Đặt chiều cao khung chứa biểu đồ theo pixel; 0 nghĩa là quay về chế độ biểu đồ (cao 0dp +
+     * weight 1, tối thiểu 340dp như trong layout). Lịch tháng tự đặt chiều cao tính sẵn vì các hàng
+     * của nó cố định, nhờ vậy không hàng nào bị co về 0.
+     */
+    private void setChartContainerHeight(int heightPx) {
+        ViewGroup.LayoutParams params = chartContainer.getLayoutParams();
+        if (params instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams linear = (LinearLayout.LayoutParams) params;
+            linear.height = heightPx;
+            linear.weight = heightPx == 0 ? 1f : 0f;
+            chartContainer.setLayoutParams(linear);
+        }
     }
 
     private String renderForecastText(Map<String, Object> body) {
