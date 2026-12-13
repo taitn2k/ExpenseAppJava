@@ -14,8 +14,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Adapter cho danh sách giao dịch ở màn hình chính: mỗi dòng là một thẻ có biểu tượng danh mục,
- * mô tả ngắn và số tiền tô màu xanh (thu) / đỏ (chi) để nhìn là hiểu ngay.
+ * Adapter cho danh sách giao dịch: mỗi dòng là một thẻ có biểu tượng danh mục, mô tả ngắn và số
+ * tiền tô màu xanh (thu) / đỏ (chi) để nhìn là hiểu ngay. Dùng cho cả màn hình chính (dòng phụ là
+ * tên ví) và trang chi tiết ví (dòng phụ là tên thành viên đã tạo giao dịch).
  */
 public class TransactionAdapter extends BaseAdapter {
 
@@ -23,10 +24,20 @@ public class TransactionAdapter extends BaseAdapter {
     private final List<Map<String, Object>> data;
     private final int incomeColor;
     private final int expenseColor;
+    private final boolean showMember;
 
     public TransactionAdapter(Context context, List<Map<String, Object>> data) {
+        this(context, data, false);
+    }
+
+    /**
+     * @param showMember true: dòng phụ hiện tên thành viên đã tạo giao dịch (trang chi tiết ví);
+     *                   false: hiện tên ví (màn hình chính).
+     */
+    public TransactionAdapter(Context context, List<Map<String, Object>> data, boolean showMember) {
         this.inflater = LayoutInflater.from(context);
         this.data = data;
+        this.showMember = showMember;
         this.incomeColor = ContextCompat.getColor(context, R.color.income);
         this.expenseColor = ContextCompat.getColor(context, R.color.expense);
     }
@@ -74,7 +85,7 @@ public class TransactionAdapter extends BaseAdapter {
         }
 
         StringBuilder meta = new StringBuilder(category);
-        appendPart(meta, wallet);
+        appendPart(meta, showMember ? text(tx.get("created_by_name")) : wallet);
         appendPart(meta, shortDate(text(tx.get("transaction_date"))));
         subtitle.setText(meta);
 

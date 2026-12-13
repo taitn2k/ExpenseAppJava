@@ -215,7 +215,7 @@ public class SettingsActivity extends BaseActivity {
 
                 StringBuilder text = new StringBuilder("Tổng số phiên: " + response.body().get("total") + "\n\n");
                 for (Map<String, Object> item : sessions) {
-                    text.append("- ").append(item.get("created_at"))
+                    text.append("- ").append(UiUtils.dateTime(item.get("created_at")))
                             .append(Boolean.TRUE.equals(item.get("revoked")) ? " [đã thu hồi]" : " [còn hiệu lực]")
                             .append("\n  ").append(item.get("user_agent")).append("\n");
                 }

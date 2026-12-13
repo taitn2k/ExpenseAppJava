@@ -80,6 +80,25 @@ public final class UiUtils {
         return today().substring(0, 7);
     }
 
+    /**
+     * Mốc thời gian máy chủ ("2026-12-12T11:56:18.800Z") thành "11:56:18 12/12/2026": đúng thứ tự
+     * giờ phút giây rồi ngày tháng năm, bỏ phần đuôi mili-giây và ký tự "Z" vốn chỉ làm chuỗi dài
+     * khó đọc. Giữ nguyên số giờ máy chủ gửi vì app không quy đổi múi giờ ở chỗ nào khác.
+     * Chuỗi không nhận ra dạng này thì trả về nguyên bản để không mất thông tin.
+     */
+    public static String dateTime(Object value) {
+        String raw = value == null ? "" : String.valueOf(value).trim();
+        if (raw.isEmpty()) return "";
+        String text = raw.replace('T', ' ').trim();
+        if (text.length() >= 19 && text.charAt(4) == '-' && text.charAt(7) == '-'
+                && text.charAt(10) == ' ' && text.charAt(13) == ':' && text.charAt(16) == ':') {
+            String date = text.substring(0, 10);
+            String time = text.substring(11, 19);
+            return time + " " + date.substring(8, 10) + "/" + date.substring(5, 7) + "/" + date.substring(0, 4);
+        }
+        return raw;
+    }
+
     /** Ô nhập ngày: bấm vào mở DatePicker và ghi lại theo dạng yyyy-MM-dd. */
     public static void attachDatePicker(final Context context, final EditText target) {
         target.setFocusable(false);

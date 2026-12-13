@@ -1,12 +1,14 @@
 package com.uit.nt118.expenseapp;
 
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -23,10 +25,13 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Trang chi tiết một ví. Bốn mục quản lý chính nằm trong thẻ nhóm: thành viên ví, hoạt động ví
- * chia sẻ, ngưỡng duyệt khoản chi và lưu trữ ví. Hai tiện ích ít dùng hơn (đối chiếu số dư thực tế,
- * xem sổ cái bút toán kép) là hai nút phụ ở dưới. Số khoản chi đang chờ duyệt hiện thành huy hiệu
- * trên thẻ ví ở danh sách; bấm huy hiệu mở trang này kèm danh sách chờ duyệt.
+ * Trang chi tiết một ví.
+ *
+ * Bố cục theo thứ tự ưu tiên sử dụng: thẻ thông tin ví, danh sách thành viên (chỉ chiếm đúng khoảng
+ * cần thiết để thấy hết thành viên), rồi tới lịch sử giao dịch chiếm phần lớn màn hình. Lịch sử chia
+ * giao dịch thành hai loại thu nhập / chi tiêu và lọc được theo tên và theo loại. Các tính năng quản
+ * lý còn lại (duyệt khoản chi chờ, hoạt động ví, ngưỡng duyệt, đối chiếu số dư, sổ cái bút toán kép,
+ * lưu trữ ví, xóa ví) nằm trong menu ba chấm ở góc phải thanh tiêu đề.
  */
 public class WalletDetailActivity extends BaseActivity {
 
@@ -34,11 +39,30 @@ public class WalletDetailActivity extends BaseActivity {
     static final String EXTRA_WALLET_NAME = "wallet_name";
     static final String EXTRA_OPEN_APPROVALS = "open_approvals";
 
+    /** Số giao dịch tải về cho một lần xem; bộ lọc chạy phía máy chủ nên không cần tải hết. */
+    private static final int TX_LIMIT = 50;
+
     private int walletId;
     private String walletName = "";
     private Map<String, Object> wallet = new HashMap<>();
     private boolean openApprovalsOnLoad;
-    private Button deleteHistoryButton;
+
+    /** Bộ lọc giao dịch: theo loại (null = tất cả) và theo tên/ghi chú/thành viên. */
+    private String typeFilter;
+    private String nameFilter = "";
+
+    private final List<Map<String, Object>> transactions = new ArrayList<>();
+    private TransactionAdapter transactionAdapter;
+
+    private TextView segAll;
+    private TextView segIncome;
+    private TextView segExpense;
+    private TextView tvTxSectionTitle;
+    private TextView tvTxSummary;
+    private TextView tvTxEmpty;
+    private TextView tvMembersTitle;
+    private LinearLayout memberList;
+    private Button addMemberButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,32 +81,79 @@ public class WalletDetailActivity extends BaseActivity {
         }
 
         setScreenTitle(walletName);
-        bindRow(R.id.rowMembers, R.drawable.ic_wallet_members, "Thành viên ví", v -> showMembersDialog());
-        bindRow(R.id.rowActivity, R.drawable.ic_wallet_activity, "Hoạt động ví chia sẻ", v -> loadWalletActivity());
-        bindRow(R.id.rowThreshold, R.drawable.ic_wallet_threshold, "Ngưỡng duyệt khoản chi", v -> showThresholdDialog());
-        bindRow(R.id.rowArchive, R.drawable.ic_wallet_archive, "Lưu trữ ví", v -> confirmArchive());
-
-        addAction("Đối chiếu số dư thực tế", v -> showReconcileDialog());
-        addAction("Xem sổ cái bút toán kép", v -> showLedger());
-
+        attachHeaderMenu();
+        attachTransactions();
         loadWallet();
+        loadMembers();
+        loadTransactions();
     }
 
-    /** Gắn icon, nhãn và hành động cho một dòng quản lý chính trong thẻ nhóm. */
-    private void bindRow(int rowId, int iconRes, String label, View.OnClickListener listener) {
-        View row = findViewById(rowId);
-        if (row == null) return;
-        ((ImageView) row.findViewById(R.id.ivRowIcon)).setImageResource(iconRes);
-        ((TextView) row.findViewById(R.id.tvRowLabel)).setText(label);
-        row.setOnClickListener(listener);
+    /** Menu ba chấm: gom các tính năng quản lý ví còn lại ra khỏi màn hình chính. */
+    private void attachHeaderMenu() {
+        addHeaderAction(R.drawable.ic_more_vert, "Quản lý ví", v -> showMoreMenu());
     }
 
-    /** Đổi nhãn một dòng quản lý khi cần kèm số liệu (số thành viên, mức ngưỡng duyệt). */
-    private void setRowLabel(int rowId, String label) {
-        View row = findViewById(rowId);
-        if (row == null) return;
-        ((TextView) row.findViewById(R.id.tvRowLabel)).setText(label);
+    /** Menu ba chấm: gom các tính năng quản lý ví còn lại. */
+    private void showMoreMenu() {
+        List<String> labels = new ArrayList<>();
+        List<ModernBottomSheetHelper.SheetAction> actions = new ArrayList<>();
+
+        int pending = UiUtils.parseInt(wallet.get("pending_approvals"), 0);
+        if (pending > 0) {
+            labels.add("Duyệt khoản chi đang chờ · " + pending);
+            actions.add((sheet, button) -> {
+                loadPendingApprovals();
+                return true;
+            });
+        }
+
+        labels.add("Hoạt động ví chia sẻ");
+        actions.add((sheet, button) -> {
+            loadWalletActivity();
+            return true;
+        });
+
+        double threshold = UiUtils.parseAmount(String.valueOf(wallet.get("approval_threshold")));
+        labels.add("Ngưỡng duyệt khoản chi · " + (threshold > 0 ? UiUtils.money(threshold) : "đang tắt"));
+        actions.add((sheet, button) -> {
+            showThresholdDialog();
+            return true;
+        });
+
+        labels.add("Đối chiếu số dư thực tế");
+        actions.add((sheet, button) -> {
+            showReconcileDialog();
+            return true;
+        });
+
+        labels.add("Xem sổ cái bút toán kép");
+        actions.add((sheet, button) -> {
+            showLedger();
+            return true;
+        });
+
+        if (isOwner()) {
+            labels.add("Lưu trữ ví");
+            actions.add((sheet, button) -> {
+                confirmArchive();
+                return true;
+            });
+        }
+        // Xóa vĩnh viễn chỉ dành cho ví riêng của chính mình; ví chia sẻ chỉ lưu trữ để giữ lịch sử chung.
+        if (isOwner() && !Boolean.TRUE.equals(wallet.get("is_shared"))) {
+            labels.add("Xóa ví và toàn bộ lịch sử");
+            actions.add((sheet, button) -> {
+                confirmDeleteHistory();
+                return true;
+            });
+        }
+
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Quản lý ví " + walletName, null, labels.toArray(new String[0]),
+                actions.toArray(new ModernBottomSheetHelper.SheetAction[0]), "Đóng"));
     }
+
+    // ------------------------------------------------- Thông tin ví
 
     /** Nạp lại thông tin ví từ máy chủ: số dư, vai trò, ngưỡng duyệt và số khoản chờ duyệt. */
     private void loadWallet() {
@@ -119,7 +190,7 @@ public class WalletDetailActivity extends BaseActivity {
         });
     }
 
-    /** Vẽ lại thẻ thông tin và nhãn các dòng quản lý theo dữ liệu ví vừa nạp. */
+    /** Vẽ lại thẻ thông tin ví theo dữ liệu vừa nạp. */
     private void render() {
         if (wallet.get("name") != null) walletName = String.valueOf(wallet.get("name"));
         setScreenTitle(walletName);
@@ -127,20 +198,6 @@ public class WalletDetailActivity extends BaseActivity {
         ((TextView) findViewById(R.id.tvDetailBalance)).setText(
                 UiUtils.formatMoney(wallet.get("balance"), String.valueOf(wallet.get("currency"))));
         ((TextView) findViewById(R.id.tvDetailMeta)).setText(meta());
-
-        int members = UiUtils.parseInt(wallet.get("member_count"), 0);
-        setRowLabel(R.id.rowMembers, "Thành viên ví" + (members > 1 ? " · " + members + " người" : ""));
-        double threshold = UiUtils.parseAmount(String.valueOf(wallet.get("approval_threshold")));
-        setRowLabel(R.id.rowThreshold, "Ngưỡng duyệt khoản chi"
-                + (threshold > 0 ? " · " + UiUtils.money(threshold) : " · đang tắt"));
-
-        // Xóa vĩnh viễn chỉ dành cho ví riêng của chính mình; ví chia sẻ chỉ lưu trữ để giữ lịch sử chung.
-        if (isOwner() && !Boolean.TRUE.equals(wallet.get("is_shared")) && deleteHistoryButton == null) {
-            deleteHistoryButton = addAction("Xóa ví và toàn bộ lịch sử", v -> confirmDeleteHistory());
-            if (deleteHistoryButton != null) {
-                deleteHistoryButton.setTextColor(ContextCompat.getColor(this, R.color.expense));
-            }
-        }
     }
 
     private String meta() {
@@ -157,122 +214,172 @@ public class WalletDetailActivity extends BaseActivity {
         return "OWNER".equalsIgnoreCase(String.valueOf(wallet.get("my_role")));
     }
 
-    // ------------------------------------------------- Ngưỡng duyệt khoản chi
+    // ------------------------------------------------- Lịch sử giao dịch
 
-    /** Ngưỡng duyệt: thành viên chi từ mức này trở lên phải chờ chủ ví duyệt. */
-    private void showThresholdDialog() {
-        EditText threshold = new EditText(WalletDetailActivity.this);
-        threshold.setHint("Số tiền (0 để tắt)");
-        threshold.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        threshold.setText(String.valueOf(wallet.get("approval_threshold") == null ? 0 : wallet.get("approval_threshold")));
-        UiUtils.styleDialogEditText(WalletDetailActivity.this, threshold);
-        ModernBottomSheetHelper.showBottomSheet(WalletDetailActivity.this, ModernBottomSheetHelper.sheetForm(WalletDetailActivity.this,
-                "Duyệt chi từ ngưỡng trở lên",
-                ModernBottomSheetHelper.sheetBody(WalletDetailActivity.this,
-                        "Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.", threshold),
-                "Lưu",
-                (sheet, button) -> {
-                    saveApprovalThreshold(threshold.getText().toString());
-                    return true;
-                }));
+    /** Thanh chọn loại giao dịch và danh sách lịch sử chiếm phần lớn màn hình. */
+    private void attachTransactions() {
+        tvTxSectionTitle = findViewById(R.id.tvTxSectionTitle);
+        tvTxSummary = findViewById(R.id.tvTxSummary);
+        tvTxEmpty = findViewById(R.id.tvTxEmpty);
+
+        segAll = findViewById(R.id.tvSegAll);
+        segIncome = findViewById(R.id.tvSegIncome);
+        segExpense = findViewById(R.id.tvSegExpense);
+        segAll.setOnClickListener(v -> setTypeFilter(null));
+        segIncome.setOnClickListener(v -> setTypeFilter("INCOME"));
+        segExpense.setOnClickListener(v -> setTypeFilter("EXPENSE"));
+        paintSegments();
+
+        findViewById(R.id.btnTxFilter).setOnClickListener(v -> showFilterSheet());
+
+        // Dòng phụ hiện tên thành viên đã tạo giao dịch thay cho tên ví (đang ở đúng ví này).
+        transactionAdapter = new TransactionAdapter(this, transactions, true);
+        ((ListView) findViewById(R.id.lvWalletTransactions)).setAdapter(transactionAdapter);
     }
 
-    private void saveApprovalThreshold(String raw) {
-        double amount;
-        try { amount = Double.parseDouble(raw.trim()); } catch (Exception error) { toast("Nhập ngưỡng là số hợp lệ"); return; }
-        if (amount < 0) { toast("Ngưỡng không được âm"); return; }
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("amount", amount);
-        api.setWalletApprovalThreshold(bearerToken, walletId, payload).enqueue(new Callback<Map<String, Object>>() {
+    /** Đổi loại giao dịch đang xem: tải lại danh sách theo bộ lọc mới. */
+    private void setTypeFilter(String type) {
+        boolean same = typeFilter == null ? type == null : typeFilter.equals(type);
+        if (same) return;
+        typeFilter = type;
+        paintSegments();
+        loadTransactions();
+    }
+
+    private void paintSegments() {
+        if (segAll == null) return;
+        styleSegment(segAll, typeFilter == null);
+        styleSegment(segIncome, "INCOME".equals(typeFilter));
+        styleSegment(segExpense, "EXPENSE".equals(typeFilter));
+    }
+
+    /** Tô đậm lựa chọn đang chọn trong một hàng chọn (dùng chung cho thanh loại và chip trong sheet lọc). */
+    private void styleSegment(TextView segment, boolean selected) {
+        if (segment == null) return;
+        segment.setBackgroundResource(selected ? R.drawable.bg_segment_selected : 0);
+        segment.setTextColor(ContextCompat.getColor(this, selected ? R.color.text_on_accent : R.color.text_secondary));
+        segment.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    /** Tải lịch sử giao dịch của ví theo bộ lọc hiện tại; lọc và phân trang chạy phía máy chủ. */
+    private void loadTransactions() {
+        setLoading(true);
+        Map<String, String> query = new HashMap<>();
+        query.put("wallet_id", String.valueOf(walletId));
+        query.put("limit", String.valueOf(TX_LIMIT));
+        if (typeFilter != null) query.put("type", typeFilter);
+        if (!nameFilter.isEmpty()) query.put("q", nameFilter);
+
+        api.getTransactions(bearerToken, query).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                setLoading(false);
                 if (handleUnauthorized(response)) return;
-                if (response.isSuccessful()) {
-                    toast(amount == 0 ? "Đã tắt duyệt khoản chi" : "Đã lưu ngưỡng duyệt " + UiUtils.money(amount));
-                    loadWallet();
-                } else showApiError("Không lưu được ngưỡng duyệt", response);
+                if (!response.isSuccessful() || response.body() == null) {
+                    showApiError("Không tải được giao dịch", response);
+                    return;
+                }
+                UiUtils.collectList(response.body(), "transactions", transactions);
+                transactionAdapter.notifyDataSetChanged();
+                renderTransactionSummary(response.body());
             }
+
             @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                setLoading(false);
+                showNetworkError("Lỗi kết nối", t);
+            }
         });
     }
 
-    // ------------------------------------------------- Duyệt khoản chi đang chờ
+    private void renderTransactionSummary(Map<String, Object> body) {
+        int total = UiUtils.parseInt(body.get("total"), transactions.size());
+        tvTxSectionTitle.setText("Lịch sử giao dịch · " + total);
+        Map<String, Object> summary = UiUtils.asMap(body.get("summary"));
+        tvTxSummary.setText("Thu " + UiUtils.money(summary.get("income"))
+                + " · Chi " + UiUtils.money(summary.get("expense")));
 
-    /** Danh sách khoản chi đang chờ chủ ví duyệt; bấm một dòng để duyệt hoặc từ chối. */
-    private void loadPendingApprovals() {
-        api.getWalletApprovals(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
-            @Override
-            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                if (handleUnauthorized(response)) return;
-                if (!response.isSuccessful() || response.body() == null) { showApiError("Không tải được yêu cầu duyệt", response); return; }
-                List<Map<String, Object>> approvals = new ArrayList<>();
-                UiUtils.collectList(response.body(), "approvals", approvals);
-                List<String> labels = new ArrayList<>();
-                for (Map<String, Object> item : approvals) {
-                    labels.add(item.get("requester_name") + " · " + item.get("category_name") + " · "
-                            + UiUtils.money(item.get("amount")) + "\n   " + item.get("note"));
-                }
-                if (approvals.isEmpty()) { toast("Không có khoản chi đang chờ duyệt"); return; }
-                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
-                for (int i = 0; i < labels.size(); i++) {
-                    final Map<String, Object> approval = approvals.get(i);
-                    actions[i] = (sheet, button) -> {
-                        showApprovalDecision(approval);
-                        return true;
-                    };
-                }
-                ModernBottomSheetHelper.showBottomSheet(WalletDetailActivity.this, ModernBottomSheetHelper.sheetRows(WalletDetailActivity.this,
-                        "Khoản chi chờ duyệt: " + walletName, null, labels.toArray(new String[0]), actions, "Đóng"));
-            }
-            @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
-        });
+        boolean filtered = !nameFilter.isEmpty() || typeFilter != null;
+        tvTxEmpty.setVisibility(transactions.isEmpty() ? View.VISIBLE : View.GONE);
+        tvTxEmpty.setText(filtered
+                ? "Không có giao dịch nào khớp bộ lọc."
+                : "Ví này chưa có giao dịch nào.");
     }
 
-    private void showApprovalDecision(Map<String, Object> approval) {
-        int approvalId = UiUtils.parseInt(approval.get("approval_id"), 0);
-        String message = approval.get("requester_name") + " yêu cầu chi " + UiUtils.money(approval.get("amount"))
-                + " cho " + approval.get("category_name") + "\n" + approval.get("note");
+    /** Bộ lọc giao dịch: theo tên (ghi chú, danh mục, thành viên) và theo loại thu/chi. */
+    private void showFilterSheet() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+
+        body.addView(label("Tìm theo tên, ghi chú hoặc thành viên"));
+        final EditText etName = new EditText(this);
+        etName.setHint("Ví dụ: ăn uống, QA Test");
+        etName.setSingleLine(true);
+        etName.setText(nameFilter);
+        UiUtils.styleDialogEditText(this, etName);
+        body.addView(etName);
+
+        body.addView(label("Loại giao dịch"));
+        final String[] chosen = {typeFilter};
+        final String[] chipValues = {null, "INCOME", "EXPENSE"};
+        final String[] chipLabels = {"Tất cả", "Thu nhập", "Chi tiêu"};
+        final TextView[] chips = new TextView[chipLabels.length];
+
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setBackgroundResource(R.drawable.bg_segment_track);
+        int pad = (int) (3 * getResources().getDisplayMetrics().density);
+        chipRow.setPadding(pad, pad, pad, pad);
+        for (int i = 0; i < chipLabels.length; i++) {
+            final int index = i;
+            TextView chip = new TextView(this);
+            chip.setText(chipLabels[i]);
+            chip.setGravity(android.view.Gravity.CENTER);
+            chip.setTextSize(13);
+            chip.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, (int) (36 * getResources().getDisplayMetrics().density), 1f));
+            chip.setOnClickListener(v -> {
+                chosen[0] = chipValues[index];
+                for (int j = 0; j < chips.length; j++) {
+                    boolean on = chipValues[j] == null ? chosen[0] == null : chipValues[j].equals(chosen[0]);
+                    styleSegment(chips[j], on);
+                }
+            });
+            chips[i] = chip;
+            chipRow.addView(chip);
+        }
+        for (int i = 0; i < chips.length; i++) {
+            boolean on = chipValues[i] == null ? chosen[0] == null : chipValues[i].equals(chosen[0]);
+            styleSegment(chips[i], on);
+        }
+        body.addView(chipRow);
+
         ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
-                "Xét duyệt khoản chi",
-                ModernBottomSheetHelper.sheetBody(this, message, null),
-                new String[]{"Từ chối", "Duyệt"},
+                "Lọc giao dịch", body,
+                new String[]{"Xóa lọc", "Áp dụng"},
                 new ModernBottomSheetHelper.SheetAction[]{
                         (sheet, button) -> {
-                            reviewApproval(approvalId, "REJECT");
+                            nameFilter = "";
+                            typeFilter = null;
+                            paintSegments();
+                            loadTransactions();
                             return true;
                         },
                         (sheet, button) -> {
-                            reviewApproval(approvalId, "APPROVE");
+                            nameFilter = etName.getText().toString().trim();
+                            typeFilter = chosen[0];
+                            paintSegments();
+                            loadTransactions();
                             return true;
                         }
                 },
-                "Để sau"));
-    }
-
-    private void reviewApproval(int approvalId, String decision) {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("decision", decision);
-        api.reviewExpenseApproval(bearerToken, approvalId, payload).enqueue(new Callback<Map<String, Object>>() {
-            @Override
-            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                if (handleUnauthorized(response)) return;
-                if (response.isSuccessful()) {
-                    toast("Đã " + ("APPROVE".equals(decision) ? "duyệt" : "từ chối") + " yêu cầu chi");
-                    loadPendingApprovals();
-                    loadWallet();
-                } else showApiError("Không xử lý được yêu cầu", response);
-            }
-            @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
-        });
+                null));
     }
 
     // ------------------------------------------------- Thành viên ví
 
-    /** Danh sách thành viên của ví: bấm vào một thành viên để thu hồi quyền. */
-    private void showMembersDialog() {
+    /** Danh sách thành viên hiện ngay trên màn hình, chỉ chiếm đúng khoảng cần để thấy hết. */
+    private void loadMembers() {
         api.getWalletMembers(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -281,42 +388,9 @@ public class WalletDetailActivity extends BaseActivity {
                     showApiError("Không tải được thành viên", response);
                     return;
                 }
-
-                final List<Map<String, Object>> members = new ArrayList<>();
+                List<Map<String, Object>> members = new ArrayList<>();
                 UiUtils.collectList(response.body(), "members", members);
-
-                final List<String> labels = new ArrayList<>();
-                for (Map<String, Object> member : members) {
-                    int memberId = UiUtils.parseInt(member.get("user_id"), 0);
-                    boolean owner = memberId == session.getUserId();
-                    labels.add(member.get("full_name") + " (" + member.get("email") + ")"
-                            + "\n   vai trò: " + member.get("role") + (owner ? " - bạn" : ""));
-                }
-                if (labels.isEmpty()) {
-                    labels.add("Ví này chưa chia sẻ cho ai. Bấm \"Chia sẻ thêm\" để thêm thành viên.");
-                }
-
-                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
-                for (int i = 0; i < labels.size(); i++) {
-                    final int index = i;
-                    actions[i] = (sheet, button) -> {
-                        if (index < members.size()) {
-                            revokeMember(members.get(index));
-                        }
-                        return true;
-                    };
-                }
-                ModernBottomSheetHelper.showBottomSheet(WalletDetailActivity.this, ModernBottomSheetHelper.sheetForm(WalletDetailActivity.this,
-                        "Thành viên ví " + walletName,
-                        ModernBottomSheetHelper.rowsView(WalletDetailActivity.this, labels.toArray(new String[0]), actions),
-                        new String[]{"Chia sẻ thêm"},
-                        new ModernBottomSheetHelper.SheetAction[]{
-                                (sheet, button) -> {
-                                    showAddMemberDialog();
-                                    return true;
-                                }
-                        },
-                        "Đóng"));
+                renderMembers(members);
             }
 
             @Override
@@ -326,7 +400,67 @@ public class WalletDetailActivity extends BaseActivity {
         });
     }
 
-    /** Thêm thành viên theo email rồi mở lại danh sách để thấy ngay kết quả. */
+    private void renderMembers(List<Map<String, Object>> members) {
+        memberList = findViewById(R.id.llMemberList);
+        tvMembersTitle = findViewById(R.id.tvMembersTitle);
+        addMemberButton = findViewById(R.id.btnAddMember);
+        memberList.removeAllViews();
+
+        tvMembersTitle.setText(members.isEmpty()
+                ? "Thành viên ví"
+                : "Thành viên ví · " + members.size());
+
+        // Chỉ chủ ví mới thu hồi được quyền của người khác, nên xác định quyền trước khi gắn sự kiện.
+        boolean meIsOwner = false;
+        for (Map<String, Object> member : members) {
+            if (isMe(member) && "OWNER".equalsIgnoreCase(String.valueOf(member.get("role")))) {
+                meIsOwner = true;
+                break;
+            }
+        }
+        final boolean canRevoke = meIsOwner;
+
+        LayoutInflater inflater = getLayoutInflater();
+        for (Map<String, Object> member : members) {
+            View row = inflater.inflate(R.layout.item_wallet_member, memberList, false);
+            String fullName = String.valueOf(member.get("full_name"));
+            boolean owner = "OWNER".equalsIgnoreCase(String.valueOf(member.get("role")));
+
+            ((TextView) row.findViewById(R.id.tvMemberAvatar)).setText(initial(fullName));
+            ((TextView) row.findViewById(R.id.tvMemberName)).setText(
+                    fullName + (isMe(member) ? " (bạn)" : ""));
+            ((TextView) row.findViewById(R.id.tvMemberRole)).setText(
+                    (owner ? "Chủ ví" : "Thành viên") + " · " + member.get("email"));
+            row.setOnClickListener(v -> {
+                if (canRevoke) revokeMember(member);
+            });
+            memberList.addView(row);
+        }
+
+        if (members.isEmpty()) {
+            TextView note = new TextView(this);
+            note.setText("Ví này chưa chia sẻ cho ai.");
+            note.setTextColor(ContextCompat.getColor(this, R.color.text_muted));
+            note.setTextSize(12);
+            note.setPadding(0, (int) (6 * getResources().getDisplayMetrics().density), 0, 0);
+            memberList.addView(note);
+        }
+
+        addMemberButton.setVisibility(canRevoke ? View.VISIBLE : View.GONE);
+        addMemberButton.setOnClickListener(v -> showAddMemberDialog());
+    }
+
+    private boolean isMe(Map<String, Object> member) {
+        return UiUtils.parseInt(member.get("user_id"), 0) == session.getUserId();
+    }
+
+    /** Chữ cái đầu của tên thành viên, dùng làm ảnh đại diện chữ. */
+    private String initial(String name) {
+        String trimmed = name == null ? "" : name.trim();
+        return trimmed.isEmpty() ? "?" : trimmed.substring(0, 1).toUpperCase();
+    }
+
+    /** Thêm thành viên theo email rồi vẽ lại danh sách để thấy ngay kết quả. */
     private void showAddMemberDialog() {
         final EditText etEmail = new EditText(WalletDetailActivity.this);
         etEmail.setHint("Email thành viên gia đình");
@@ -354,7 +488,7 @@ public class WalletDetailActivity extends BaseActivity {
                             if (response.isSuccessful() && response.body() != null) {
                                 toast(String.valueOf(response.body().get("message")));
                                 loadWallet();
-                                showMembersDialog();
+                                loadMembers();
                             } else {
                                 showApiError("Không chia sẻ được", response);
                             }
@@ -390,7 +524,7 @@ public class WalletDetailActivity extends BaseActivity {
                             if (response.isSuccessful()) {
                                 toast("Đã thu hồi quyền chia sẻ ví");
                                 loadWallet();
-                                showMembersDialog();
+                                loadMembers();
                             } else {
                                 showApiError("Không thu hồi được", response);
                             }
@@ -403,6 +537,142 @@ public class WalletDetailActivity extends BaseActivity {
                     });
                     return true;
                 }));
+    }
+
+    // ------------------------------------------------- Ngưỡng duyệt khoản chi
+
+    /** Ngưỡng duyệt: thành viên chi từ mức này trở lên phải chờ chủ ví duyệt. */
+    private void showThresholdDialog() {
+        EditText threshold = new EditText(WalletDetailActivity.this);
+        threshold.setHint("Số tiền (0 để tắt)");
+        threshold.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        threshold.setText(String.valueOf(wallet.get("approval_threshold") == null ? 0 : wallet.get("approval_threshold")));
+        UiUtils.styleDialogEditText(WalletDetailActivity.this, threshold);
+        ModernBottomSheetHelper.showBottomSheet(WalletDetailActivity.this, ModernBottomSheetHelper.sheetForm(WalletDetailActivity.this,
+                "Duyệt chi từ ngưỡng trở lên",
+                ModernBottomSheetHelper.sheetBody(WalletDetailActivity.this,
+                        "Thành viên cần chủ ví duyệt các khoản chi đạt ngưỡng này. Nhập 0 để tắt.", threshold),
+                "Lưu",
+                (sheet, button) -> {
+                    saveApprovalThreshold(threshold.getText().toString());
+                    return true;
+                }));
+    }
+
+    private void saveApprovalThreshold(String raw) {
+        double amount;
+        try {
+            amount = Double.parseDouble(raw.trim());
+        } catch (Exception error) {
+            toast("Nhập ngưỡng là số hợp lệ");
+            return;
+        }
+        if (amount < 0) {
+            toast("Ngưỡng không được âm");
+            return;
+        }
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("amount", amount);
+        api.setWalletApprovalThreshold(bearerToken, walletId, payload).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (response.isSuccessful()) {
+                    toast(amount == 0 ? "Đã tắt duyệt khoản chi" : "Đã lưu ngưỡng duyệt " + UiUtils.money(amount));
+                    loadWallet();
+                } else showApiError("Không lưu được ngưỡng duyệt", response);
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                showNetworkError("Lỗi kết nối", t);
+            }
+        });
+    }
+
+    // ------------------------------------------------- Duyệt khoản chi đang chờ
+
+    /** Danh sách khoản chi đang chờ chủ ví duyệt; bấm một dòng để duyệt hoặc từ chối. */
+    private void loadPendingApprovals() {
+        api.getWalletApprovals(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (!response.isSuccessful() || response.body() == null) {
+                    showApiError("Không tải được yêu cầu duyệt", response);
+                    return;
+                }
+                List<Map<String, Object>> approvals = new ArrayList<>();
+                UiUtils.collectList(response.body(), "approvals", approvals);
+                List<String> labels = new ArrayList<>();
+                for (Map<String, Object> item : approvals) {
+                    labels.add(item.get("requester_name") + " · " + item.get("category_name") + " · "
+                            + UiUtils.money(item.get("amount")) + "\n   " + item.get("note"));
+                }
+                if (approvals.isEmpty()) {
+                    toast("Không có khoản chi đang chờ duyệt");
+                    return;
+                }
+                ModernBottomSheetHelper.SheetAction[] actions = new ModernBottomSheetHelper.SheetAction[labels.size()];
+                for (int i = 0; i < labels.size(); i++) {
+                    final Map<String, Object> approval = approvals.get(i);
+                    actions[i] = (sheet, button) -> {
+                        showApprovalDecision(approval);
+                        return true;
+                    };
+                }
+                ModernBottomSheetHelper.showBottomSheet(WalletDetailActivity.this, ModernBottomSheetHelper.sheetRows(WalletDetailActivity.this,
+                        "Khoản chi chờ duyệt: " + walletName, null, labels.toArray(new String[0]), actions, "Đóng"));
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                showNetworkError("Lỗi kết nối", t);
+            }
+        });
+    }
+
+    private void showApprovalDecision(Map<String, Object> approval) {
+        int approvalId = UiUtils.parseInt(approval.get("approval_id"), 0);
+        String message = approval.get("requester_name") + " yêu cầu chi " + UiUtils.money(approval.get("amount"))
+                + " cho " + approval.get("category_name") + "\n" + approval.get("note");
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
+                "Xét duyệt khoản chi",
+                ModernBottomSheetHelper.sheetBody(this, message, null),
+                new String[]{"Từ chối", "Duyệt"},
+                new ModernBottomSheetHelper.SheetAction[]{
+                        (sheet, button) -> {
+                            reviewApproval(approvalId, "REJECT");
+                            return true;
+                        },
+                        (sheet, button) -> {
+                            reviewApproval(approvalId, "APPROVE");
+                            return true;
+                        }
+                },
+                "Để sau"));
+    }
+
+    private void reviewApproval(int approvalId, String decision) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("decision", decision);
+        api.reviewExpenseApproval(bearerToken, approvalId, payload).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (response.isSuccessful()) {
+                    toast("Đã " + ("APPROVE".equals(decision) ? "duyệt" : "từ chối") + " yêu cầu chi");
+                    loadPendingApprovals();
+                    loadWallet();
+                    loadTransactions();
+                } else showApiError("Không xử lý được yêu cầu", response);
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                showNetworkError("Lỗi kết nối", t);
+            }
+        });
     }
 
     // ------------------------------------------------- Hoạt động ví chia sẻ
@@ -427,7 +697,7 @@ public class WalletDetailActivity extends BaseActivity {
                     String line = String.valueOf(item.get("actor_name")) + " · " + activityAction(String.valueOf(item.get("action")))
                             + (amount == null ? "" : " · " + UiUtils.money(amount))
                             + (item.get("note") == null ? "" : "\n   " + item.get("note"))
-                            + "\n   " + String.valueOf(item.get("created_at"));
+                            + "\n   " + UiUtils.dateTime(item.get("created_at"));
                     labels.add(line);
                 }
                 if (labels.isEmpty()) labels.add("Chưa có hoạt động");
@@ -436,7 +706,9 @@ public class WalletDetailActivity extends BaseActivity {
             }
 
             @Override
-            public void onFailure(Call<Map<String, Object>> call, Throwable t) { showNetworkError("Lỗi kết nối", t); }
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                showNetworkError("Lỗi kết nối", t);
+            }
         });
     }
 
@@ -537,7 +809,7 @@ public class WalletDetailActivity extends BaseActivity {
         });
     }
 
-    // ------------------------------------------------- Nút phụ: đối chiếu và sổ cái
+    // ------------------------------------------------- Đối chiếu số dư và sổ cái
 
     /**
      * Đối chiếu số dư: nhập số dư thực tế, xem trước mức lệch (dry_run) rồi mới ghi
@@ -617,6 +889,7 @@ public class WalletDetailActivity extends BaseActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     toast(String.valueOf(response.body().get("message")));
                     loadWallet();
+                    loadTransactions();
                 } else {
                     showApiError("Không điều chỉnh được", response);
                 }
@@ -652,7 +925,7 @@ public class WalletDetailActivity extends BaseActivity {
                 for (Map<String, Object> entry : entries) {
                     text.append(String.valueOf(entry.get("direction")))
                             .append(" ").append(UiUtils.money(entry.get("amount")))
-                            .append(" | ").append(entry.get("created_at"))
+                            .append(" | ").append(UiUtils.dateTime(entry.get("created_at")))
                             .append("\n");
                 }
                 if (entries.isEmpty()) {
