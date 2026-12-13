@@ -226,6 +226,28 @@
       "tests": [],
       "title": "Offline store and background notifications",
       "updatedAt": 1796398213021
+    },
+    {
+      "id": "feature:wallet-detail-screen",
+      "paths": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/layout/item_wallet_card.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/UiUtils.java",
+        "app/src/main/res/drawable/ic_wallet_activity.xml",
+        "app/src/main/res/drawable/bg_badge_pending.xml",
+        "app/src/main/res/drawable/ic_wallet_members.xml",
+        "app/src/main/res/drawable/ic_wallet_archive.xml",
+        "app/src/main/res/layout/activity_wallet_detail.xml",
+        "app/src/main/res/drawable/ic_wallet_threshold.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/WalletDetailActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/WalletsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/BaseActivity.java"
+      ],
+      "tests": [
+        "app/src/test/java/com/uit/nt118/expenseapp/UiUtilsTest.java"
+      ],
+      "title": "Trang chi tiết ví + huy hiệu chờ duyệt",
+      "updatedAt": 1797169202674
     }
   ],
   "flows": [],
@@ -416,7 +438,7 @@
       ]
     }
   ],
-  "revision": 45,
+  "revision": 50,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

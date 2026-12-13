@@ -78,7 +78,8 @@ public abstract class BaseActivity extends AppCompatActivity {
     /** Tab cấp cao mà màn hình hiện tại thuộc về: màn hình con giữ tab của nhóm mình. */
     private int bottomNavSelectedItem() {
         if (this instanceof ReportsActivity) return R.id.nav_reports;
-        if (this instanceof WalletsActivity) return R.id.nav_wallets;
+        // Trang chi tiết ví là màn hình con của nhóm Ví nên chỉ báo tab vẫn phải sáng ở tab Ví.
+        if (this instanceof WalletsActivity || this instanceof WalletDetailActivity) return R.id.nav_wallets;
         return R.id.nav_more;
     }
 

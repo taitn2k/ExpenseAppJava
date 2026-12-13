@@ -171,6 +171,18 @@ public final class UiUtils {
         editText.setLayoutParams(params);
     }
 
+    /** Nhãn tiếng Việt cho loại ví, dùng chung cho danh sách ví và trang chi tiết ví. */
+    public static String walletTypeLabel(String type) {
+        switch (type == null ? "" : type.toUpperCase()) {
+            case "CASH": return "Tiền mặt";
+            case "BANK": return "Ngân hàng";
+            case "EWALLET": return "Ví điện tử";
+            case "CREDIT": return "Thẻ tín dụng";
+            case "SAVINGS": return "Tiết kiệm";
+            default: return "Khác";
+        }
+    }
+
     public static void styleDialogSpinner(Context context, android.widget.Spinner spinner) {
         spinner.setBackgroundResource(R.drawable.bg_input);
         int padH = (int) (16 * context.getResources().getDisplayMetrics().density);

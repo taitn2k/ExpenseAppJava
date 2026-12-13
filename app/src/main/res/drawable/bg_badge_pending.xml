@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Huy hiệu số khoản chi đang chờ duyệt trên thẻ ví: viên thuốc nền vàng mờ, chữ vàng. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="@color/warning_soft" />
+</shape>

@@ -45,6 +45,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".WalletDetailActivity"
+            android:exported="false"
+            android:label="Chi tiết ví"
+            android:parentActivityName=".WalletsActivity" />
+
+        <activity
             android:name=".FinancialCalendarActivity"
             android:exported="false"
             android:label="Lịch tài chính"
