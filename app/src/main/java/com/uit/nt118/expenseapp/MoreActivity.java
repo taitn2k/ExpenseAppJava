@@ -35,6 +35,7 @@ public class MoreActivity extends BaseActivity {
         addRowView(accountData, R.drawable.ic_more_sync, "Đồng bộ offline").setOnClickListener(v ->
                 syncManager.sync((pushed, failed, cached, online) ->
                         toast(online ? "Đồng bộ xong · " + pushed + " mục đã gửi" : "Không có mạng · dữ liệu sẽ đồng bộ khi trực tuyến")));
+        addRow(accountData, R.drawable.ic_more_feedback, "Phản hồi & báo lỗi", FeedbackActivity.class);
         addRow(accountData, R.drawable.ic_more_settings, "Cài đặt", SettingsActivity.class);
     }
 

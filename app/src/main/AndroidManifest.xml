@@ -111,6 +111,12 @@
             android:parentActivityName=".ReportsActivity" />
 
         <activity
+            android:name=".FeedbackActivity"
+            android:exported="false"
+            android:label="Phản hồi &amp; báo lỗi"
+            android:parentActivityName=".MoreActivity" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="Cài đặt"

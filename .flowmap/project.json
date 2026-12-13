@@ -228,6 +228,21 @@
       "updatedAt": 1796398213021
     },
     {
+      "id": "feature:user-feedback",
+      "paths": [
+        "app/src/main/res/drawable/ic_more_feedback.xml",
+        "app/src/main/res/drawable/ic_star.xml",
+        "app/src/main/res/layout/activity_feedback.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/FeedbackActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/MoreActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ApiService.java",
+        "app/src/main/AndroidManifest.xml"
+      ],
+      "tests": [],
+      "title": "Gửi phản hồi / báo lỗi",
+      "updatedAt": 1797177157075
+    },
+    {
       "id": "feature:wallet-detail-screen",
       "paths": [
         "app/src/main/AndroidManifest.xml",
@@ -454,7 +469,7 @@
       ]
     }
   ],
-  "revision": 57,
+  "revision": 60,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

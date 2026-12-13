@@ -322,4 +322,9 @@ public interface ApiService {
             @Path("code") String code,
             @Body Map<String, Object> body
     );
+
+    // ---------- Phản hồi & báo lỗi ----------
+    /** Gửi đánh giá ứng dụng hoặc báo lỗi lên server. */
+    @POST("api/feedback")
+    Call<Map<String, Object>> sendFeedback(@Header("Authorization") String bearerToken, @Body Map<String, Object> body);
 }
