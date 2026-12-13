@@ -140,14 +140,26 @@ public final class ModernBottomSheetHelper {
             attachAction(primary, actions == null ? null : actions[actions.length - 1]);
         }
 
-        if (primary.getVisibility() == View.GONE) {
-            // Chỉ còn một nút: cho nút đó chiếm cả hàng để không bị hụt bên phải.
+        // Chia đều bề rộng cho mọi nút đang hiện. Trước đây hàng nút dùng weightSum cố định trong
+        // XML nên khi sheet có thêm nút ("Xóa lọc" đứng cạnh "Áp dụng") tổng weight vượt weightSum
+        // và nút cuối bị đẩy ra ngoài mép phải — đó là lỗi giao diện ở sheet lọc giao dịch.
+        equalizeActionWidths(activity, row);
+        return sheet;
+    }
+
+    /** Chia đều bề rộng cho các nút đang hiện trong hàng hành động, mỗi bên cách nhau 4dp. */
+    private static void equalizeActionWidths(Activity activity, LinearLayout row) {
+        int gap = dp(activity, 4);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child.getVisibility() == View.GONE) {
+                continue;
+            }
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            params.setMargins(0, 0, 0, 0);
-            cancel.setLayoutParams(params);
+            params.setMargins(gap, 0, gap, 0);
+            child.setLayoutParams(params);
         }
-        return sheet;
     }
 
     /** Nội dung sheet gồm một đoạn mô tả và một view (có thể null) đặt bên dưới. */

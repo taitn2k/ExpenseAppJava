@@ -531,11 +531,11 @@ public class ReportsActivity extends BaseActivity {
 
     /**
      * Biểu đồ bánh (donut) đọc được trên nền tối: sắp xếp giảm dần, gộp danh mục nhỏ thành "Khác",
-     * nhãn trong miếng là % nguyên, chú giải ghi kèm số tiền nên không phải dò màu.
-     * centerValue = null thì lấy tổng của chính các miếng làm số ở giữa.
+     * mọi miếng đều có nhãn % (miếng dưới 1% ghi "<1%"), chú giải ghi kèm số tiền nên không phải dò màu.
+     * Ở giữa là tổng thu và tổng chi lấy từ API; không có số tổng nào thì lấy tổng của chính các miếng.
      */
     private PieChart buildDonutChart(List<Map<String, Object>> items, String nameKey, String amountKey,
-                                     String centerTitle, Float centerAmount) {
+                                     Float totalIncome, Float totalExpense) {
         List<String> names = new ArrayList<>();
         List<Float> amounts = new ArrayList<>();
         for (Map<String, Object> item : items) {
@@ -567,16 +567,20 @@ public class ReportsActivity extends BaseActivity {
         if (others > 0) {
             entries.add(new PieEntry(share(others, total), "Khác · " + compactMoney((float) others)));
         }
-        if (entries.isEmpty()) {
+        // Biểu đồ rỗng chỉ có một miếng xám nên không vẽ nhãn "100%" vô nghĩa.
+        boolean hasData = !entries.isEmpty();
+        if (!hasData) {
             entries.add(new PieEntry(100f, "Chưa có dữ liệu"));
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "");
         dataSet.setColors(PIE_COLORS);
         dataSet.setSliceSpace(2f);
-        dataSet.setValueTextSize(11f);
+        // Nhiều miếng thì chữ % phải nhỏ hơn mới không chồng lên nhau.
+        dataSet.setValueTextSize(entries.size() > 4 ? 9f : 11f);
         dataSet.setValueTextColor(getColor(R.color.text_primary));
         dataSet.setValueFormatter(new SlicePercentFormatter());
+        dataSet.setDrawValues(hasData);
 
         PieChart pieChart = new PieChart(this);
         pieChart.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
@@ -586,6 +590,8 @@ public class ReportsActivity extends BaseActivity {
         // Giá trị đã quy đổi sẵn sang % nên tắt usePercentValues: nhãn miếng bánh là số nguyên %,
         // còn chú giải giữ số tiền thật của từng danh mục.
         pieChart.setUsePercentValues(false);
+        // Cố định biểu đồ: chạm vào không xoay nữa nên các nhãn % đứng yên, dễ đọc.
+        pieChart.setRotationEnabled(false);
         pieChart.setDrawHoleEnabled(true);
         pieChart.setHoleColor(Color.TRANSPARENT);
         pieChart.setHoleRadius(50f);
@@ -593,7 +599,7 @@ public class ReportsActivity extends BaseActivity {
         // Tên danh mục đã nằm trong chú giải kèm số tiền, không vẽ thêm trong miếng bánh cho khỏi chồng chữ.
         pieChart.setDrawEntryLabels(false);
         // Số ở giữa viết gọn ("4,5 tr") cho vừa lỗ tròn; số tiền đầy đủ đã có ở chú giải và báo cáo chi tiết.
-        pieChart.setCenterText(centerTitle + "\n" + compactMoney(centerAmount == null ? (float) total : centerAmount));
+        pieChart.setCenterText(donutCenterText(totalIncome, totalExpense, total));
         pieChart.setCenterTextSize(12f);
         pieChart.setCenterTextColor(getColor(R.color.text_primary));
         pieChart.setExtraOffsets(6f, 6f, 6f, 6f);
@@ -710,6 +716,25 @@ public class ReportsActivity extends BaseActivity {
         legend.setMaxSizePercent(0.9f);
     }
 
+    /**
+     * Chữ ở giữa lỗ tròn: mỗi dòng một tổng số tiền (thu, chi). Không có số tổng nào thì lấy tổng
+     * của chính các miếng bánh làm một dòng "Tổng cộng".
+     */
+    private String donutCenterText(Float totalIncome, Float totalExpense, double sliceTotal) {
+        StringBuilder text = new StringBuilder();
+        if (totalIncome != null && totalIncome > 0f) {
+            text.append("Thu ").append(compactMoney(totalIncome));
+        }
+        if (totalExpense != null && totalExpense > 0f) {
+            if (text.length() > 0) text.append("\n");
+            text.append("Chi ").append(compactMoney(totalExpense));
+        }
+        if (text.length() == 0) {
+            return "Tổng cộng\n" + compactMoney((float) sliceTotal);
+        }
+        return text.toString();
+    }
+
     /** Tỉ lệ phần trăm của một giá trị trong tổng; tổng bằng 0 thì trả 0 để khỏi chia cho 0. */
     private static float share(double value, double total) {
         return total <= 0 ? 0f : (float) (value * 100d / total);
@@ -752,23 +777,28 @@ public class ReportsActivity extends BaseActivity {
         }
     }
 
-    /** Nhãn trong miếng bánh: phần trăm nguyên; miếng nhỏ hơn 4% để trống cho khỏi chồng chữ. */
+    /**
+     * Nhãn trong miếng bánh: miếng nào cũng có phần trăm, không bỏ trống miếng nhỏ nữa.
+     * Miếng dưới 1% ghi "<1%" để không hiện thành "0%".
+     */
     private static class SlicePercentFormatter extends ValueFormatter {
         @Override
         public String getPieLabel(float value, PieEntry pieEntry) {
-            return value < 4f ? "" : String.format(Locale.US, "%.0f%%", value);
+            if (value <= 0f) return "";
+            if (value < 1f) return "<1%";
+            return String.format(Locale.US, "%.0f%%", value);
         }
     }
 
     private void renderDashboardPieChart(Map<String, Object> body) {
         Map<String, Object> totals = asMap(body.get("month_totals"));
         chartContainer.addView(buildDonutChart(list(body.get("top_categories")), "name", "total_amount",
-                "Tổng chi", toFloat(totals.get("expense"))));
+                toFloat(totals.get("income")), toFloat(totals.get("expense"))));
     }
 
     private void renderCategoryPieChart(Map<String, Object> body) {
         chartContainer.addView(buildDonutChart(list(body.get("items")), "name", "total_amount",
-                "Tổng cộng", null));
+                toFloat(body.get("total_income")), toFloat(body.get("total_expense"))));
     }
 
     private void renderMonthlyBarChart(Map<String, Object> body) {
@@ -805,8 +835,9 @@ public class ReportsActivity extends BaseActivity {
     }
 
     private void renderTopPieChart(Map<String, Object> body) {
+        // Báo cáo này chỉ có vài danh mục chi lớn nhất nên tổng ở giữa là tổng của chính các miếng.
         chartContainer.addView(buildDonutChart(list(body.get("top_categories")), "name", "total_amount",
-                "Tổng chi", null));
+                null, null));
     }
 
     private void renderForecastChart(Map<String, Object> body) {

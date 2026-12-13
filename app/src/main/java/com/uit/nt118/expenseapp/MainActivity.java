@@ -64,6 +64,9 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tvWelcome, tvBalance, tvOfflineInfo, tvIncomeValue, tvExpenseValue, tvListCaption;
     private ImageButton btnToggleBalance;
+    private ImageButton btnBudgetWarning;
+    /** Ngân sách đã vượt hạn mức, dùng cho dấu chấm than trên trang chính. */
+    private final List<Map<String, Object>> exceededBudgets = new ArrayList<>();
     private TextView chipAll, chipIncome, chipExpense;
     private EditText etSearchTx;
     private LinearLayout statsRow;
@@ -138,6 +141,8 @@ public class MainActivity extends AppCompatActivity {
         tvWelcome = mainHeader.findViewById(R.id.tvWelcome);
         tvBalance = mainHeader.findViewById(R.id.tvBalance);
         btnToggleBalance = mainHeader.findViewById(R.id.btnToggleBalance);
+        btnBudgetWarning = mainHeader.findViewById(R.id.btnBudgetWarning);
+        btnBudgetWarning.setOnClickListener(v -> showExceededBudgets());
         tvOfflineInfo = mainHeader.findViewById(R.id.tvOfflineInfo);
         tvListCaption = mainHeader.findViewById(R.id.tvListCaption);
         statsRow = mainHeader.findViewById(R.id.statsRow);
@@ -466,13 +471,13 @@ public class MainActivity extends AppCompatActivity {
         form.addView(to);
 
         EditText min = new EditText(this);
-        min.setHint("Số tiền từ");
+        min.setHint("Từ bao nhiêu tiền");
         min.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         min.setText(filterMinAmount);
         UiUtils.styleDialogEditText(this, min);
         form.addView(min);
         EditText max = new EditText(this);
-        max.setHint("Số tiền đến");
+        max.setHint("Đến bao nhiêu tiền");
         max.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         max.setText(filterMaxAmount);
         UiUtils.styleDialogEditText(this, max);
@@ -526,7 +531,7 @@ public class MainActivity extends AppCompatActivity {
                             return true;
                         }
                 },
-                "Hủy"));
+                null));
     }
 
     private void updateAdvancedFilterLabel() {
@@ -581,6 +586,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** @param replaceList true: thay danh sách (trang 1 hoặc đổi bộ lọc); false: nối thêm trang sau. */
     private void loadTransactions(boolean replaceList) {
+        // Nạp lại cả danh sách (mở màn hình, làm mới, sau khi thêm/sửa/xóa) thì cập nhật luôn
+        // dấu chấm than vượt ngân sách ở khối số dư.
+        if (replaceList) loadBudgetWarning();
         apiService.getTransactions(bearerToken, buildQuery()).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
@@ -1097,6 +1105,47 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Hiển thị cảnh báo ngân sách nếu giao dịch vừa lưu làm chạm ngưỡng hoặc vượt. */
+    /**
+     * Tải cảnh báo ngân sách; chỉ hiện dấu chấm than khi có ngân sách đã vượt hạn mức (EXCEEDED).
+     */
+    private void loadBudgetWarning() {
+        apiService.getBudgetAlerts(bearerToken).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (!response.isSuccessful() || response.body() == null) return;
+                List<Map<String, Object>> items = new ArrayList<>();
+                UiUtils.collectList(response.body(), "alerts", items);
+                exceededBudgets.clear();
+                for (Map<String, Object> alert : items) {
+                    if ("EXCEEDED".equalsIgnoreCase(String.valueOf(alert.get("level")))) {
+                        exceededBudgets.add(alert);
+                    }
+                }
+                btnBudgetWarning.setVisibility(exceededBudgets.isEmpty() ? View.GONE : View.VISIBLE);
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                // Mất mạng thì giữ nguyên trạng thái cũ, không báo lỗi làm phiền người dùng.
+            }
+        });
+    }
+
+    /** Danh sách đúng những ngân sách đã vượt hạn mức, kèm số tiền vượt và % đã dùng. */
+    private void showExceededBudgets() {
+        if (exceededBudgets.isEmpty()) {
+            toast("Không có ngân sách nào vượt hạn mức");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        for (Map<String, Object> alert : exceededBudgets) {
+            text.append("- ").append(alert.get("message"))
+                    .append(" · đã dùng ").append(alert.get("percent_used")).append("%\n");
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetMessage(this,
+                "Vượt ngân sách (" + exceededBudgets.size() + ")", text.toString().trim()));
+    }
+
     private void showBudgetWarnings(Map<String, Object> body) {
         if (body == null) return;
         Object warningsObj = body.get("warnings");

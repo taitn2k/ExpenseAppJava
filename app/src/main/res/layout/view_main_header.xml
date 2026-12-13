@@ -55,6 +55,17 @@
                 android:textStyle="bold" />
 
             <ImageButton
+                android:id="@+id/btnBudgetWarning"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cảnh báo vượt ngân sách"
+                android:padding="12dp"
+                android:src="@drawable/ic_budget_warning"
+                android:tint="@color/expense"
+                android:visibility="gone" />
+
+            <ImageButton
                 android:id="@+id/btnToggleBalance"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
