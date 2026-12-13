@@ -138,9 +138,9 @@ public class WalletDetailActivity extends BaseActivity {
                 confirmArchive();
                 return true;
             });
-        }
-        // Xóa vĩnh viễn chỉ dành cho ví riêng của chính mình; ví chia sẻ chỉ lưu trữ để giữ lịch sử chung.
-        if (isOwner() && !Boolean.TRUE.equals(wallet.get("is_shared"))) {
+
+            // Mục xóa luôn có mặt với chủ ví. Ví chia sẻ không xóa vĩnh viễn được vì máy chủ giữ
+            // lịch sử chung của mọi thành viên, nên confirmDeleteHistory() giải thích và mời lưu trữ.
             labels.add("Xóa ví và toàn bộ lịch sử");
             actions.add((sheet, button) -> {
                 confirmDeleteHistory();
@@ -759,6 +759,27 @@ public class WalletDetailActivity extends BaseActivity {
 
     /** Xóa vĩnh viễn ví cùng toàn bộ lịch sử: phải nhập đúng tên ví để bật nút xác nhận. */
     private void confirmDeleteHistory() {
+        // Ví chia sẻ: máy chủ chặn xóa vĩnh viễn để không mất lịch sử chung của các thành viên,
+        // nên nói rõ lý do và đề nghị lưu trữ thay vì để người dùng gặp lỗi sau khi đã xác nhận.
+        if (Boolean.TRUE.equals(wallet.get("is_shared"))) {
+            ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
+                    "Xóa ví và toàn bộ lịch sử",
+                    ModernBottomSheetHelper.sheetBody(this,
+                            "Ví \"" + walletName + "\" đang chia sẻ cho thành viên khác nên không xóa vĩnh viễn được: "
+                                    + "lịch sử chung của mọi thành viên sẽ mất theo. Bạn có thể lưu trữ ví để ẩn khỏi "
+                                    + "danh sách mà vẫn giữ nguyên lịch sử.",
+                            null),
+                    new String[]{"Lưu trữ ví"},
+                    new ModernBottomSheetHelper.SheetAction[]{
+                            (sheet, button) -> {
+                                confirmArchive();
+                                return true;
+                            }
+                    },
+                    "Đóng"));
+            return;
+        }
+
         LinearLayout content = UiUtils.dialogContainer(WalletDetailActivity.this);
         TextView warning = new TextView(WalletDetailActivity.this);
         warning.setText("Thao tác này không thể hoàn tác. Ví và toàn bộ giao dịch, chuyển khoản, sổ cái, chia hóa đơn và khoản nợ sinh từ ví, lịch sử trả nợ qua ví, đóng góp mục tiêu, ngân sách, lịch giao dịch, yêu cầu duyệt, bộ nhớ đệm và thao tác offline liên quan sẽ bị xóa.\n\nNhập chính xác tên ví để xác nhận:");

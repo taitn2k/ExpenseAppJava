@@ -300,16 +300,24 @@ public final class ModernBottomSheetHelper {
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         if (message != null && !message.isEmpty()) {
-            body.addView(messageView(activity, message));
+            body.addView(messageText(activity, message));
         }
         if (view != null) {
             body.addView(view);
         }
-        return body;
+        // Cả đoạn mô tả lẫn nội dung kèm theo nằm trong MỘT vùng cuộn. Bọc riêng từng phần thì
+        // fitSheetToScreen() chỉ đo được vùng cuộn đầu tiên và vùng sau bị ép xuống 0 (sheet
+        // "Ví: ..." chỉ còn tiêu đề, mô tả và nút Đóng, mất hết các dòng chọn).
+        return scrolling(activity, body);
     }
 
     /** Danh sách dòng bấm được, cuộn được khi dài; hành động null = dòng chỉ để đọc. */
     public static View rowsView(Activity activity, String[] labels, SheetAction[] actions) {
+        return scrolling(activity, rowsLayout(activity, labels, actions));
+    }
+
+    /** Các dòng bấm được, chưa bọc vùng cuộn (để sheetBody gom chung vào một vùng cuộn). */
+    private static LinearLayout rowsLayout(Activity activity, String[] labels, SheetAction[] actions) {
         LinearLayout rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < labels.length; i++) {
@@ -331,7 +339,7 @@ public final class ModernBottomSheetHelper {
             rows.addView(row);
         }
 
-        return scrolling(activity, rows);
+        return rows;
     }
 
     /** Sheet chọn một dòng trong danh sách; nút phụ "Hủy". */
@@ -343,7 +351,7 @@ public final class ModernBottomSheetHelper {
     /** Sheet chọn một dòng trong danh sách với nhãn nút phụ tuỳ chọn (null = ẩn nút phụ). */
     public static View sheetRows(Activity activity, String title, String message,
                                  String[] labels, SheetAction[] actions, String cancelText) {
-        return sheetForm(activity, title, sheetBody(activity, message, rowsView(activity, labels, actions)),
+        return sheetForm(activity, title, sheetBody(activity, message, rowsLayout(activity, labels, actions)),
                 null, null, cancelText);
     }
 
@@ -356,13 +364,17 @@ public final class ModernBottomSheetHelper {
      * cuộn lên được" ở sheet "Tất toán nợ - tổng hợp").
      */
     private static View messageView(Activity activity, String message) {
-        String value = message == null ? "" : message;
+        return scrolling(activity, messageText(activity, message));
+    }
+
+    /** Đoạn mô tả trần, không bọc vùng cuộn (dùng khi đã có vùng cuộn bao ngoài). */
+    private static TextView messageText(Activity activity, String message) {
         TextView text = new TextView(activity);
-        text.setText(value);
+        text.setText(message == null ? "" : message);
         text.setTextColor(ContextCompat.getColor(activity, R.color.text_primary));
         text.setTextSize(14);
         text.setLineSpacing(dp(activity, 6), 1.15f);
-        return scrolling(activity, text);
+        return text;
     }
 
     /**

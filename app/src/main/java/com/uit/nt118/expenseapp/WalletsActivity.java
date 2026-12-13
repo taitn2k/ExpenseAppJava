@@ -51,6 +51,14 @@ public class WalletsActivity extends BaseActivity {
                 openWalletDetail(wallets.get(position), false);
             }
         });
+        // Tính năng ẩn: nhấn giữ thẻ ví mở nhanh hai thao tác quản lý hay dùng (lưu trữ / xóa ví).
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            if (position >= 0 && position < wallets.size()) {
+                showWalletQuickActions(wallets.get(position));
+                return true;
+            }
+            return false;
+        });
 
         // Màn hình chỉ giữ hai hành động chính; mọi chức năng quản lý nâng cao nằm ở trang chi tiết ví.
         ((Button) findViewById(R.id.btnAddWallet)).setOnClickListener(v -> showCreateWalletDialog());
@@ -80,6 +88,122 @@ public class WalletsActivity extends BaseActivity {
         badge.setVisibility(View.VISIBLE);
         badge.setText(pending + " chờ duyệt");
         badge.setOnClickListener(v -> openWalletDetail(wallet, true));
+    }
+
+    /**
+     * Nhấn giữ thẻ ví: sheet thao tác nhanh gồm lưu trữ và xóa ví.
+     *
+     * Chỉ chủ ví thực hiện được (máy chủ cũng chặn bằng ownerOnly), ví đang lưu trữ thì không hiện
+     * lại mục lưu trữ. Ví chia sẻ không xóa vĩnh viễn được nên confirmDeleteWallet() mời lưu trữ.
+     */
+    private void showWalletQuickActions(Map<String, Object> wallet) {
+        final int walletId = UiUtils.parseInt(wallet.get("wallet_id"), 0);
+        final String name = String.valueOf(wallet.get("name"));
+        if (!"OWNER".equalsIgnoreCase(String.valueOf(wallet.get("my_role")))) {
+            toast("Chỉ chủ ví mới có thể lưu trữ hoặc xóa ví");
+            return;
+        }
+
+        List<String> labels = new ArrayList<>();
+        List<ModernBottomSheetHelper.SheetAction> actions = new ArrayList<>();
+        if (!Boolean.TRUE.equals(wallet.get("is_archived"))) {
+            labels.add("Lưu trữ ví");
+            actions.add((sheet, button) -> {
+                confirmArchiveWallet(walletId, name);
+                return true;
+            });
+        }
+        labels.add("Xóa ví và toàn bộ lịch sử");
+        actions.add((sheet, button) -> {
+            confirmDeleteWallet(wallet, walletId, name);
+            return true;
+        });
+
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Ví: " + name, "Thao tác nhanh cho ví này.", labels.toArray(new String[0]),
+                actions.toArray(new ModernBottomSheetHelper.SheetAction[0]), "Đóng"));
+    }
+
+    /** Lưu trữ ví: giữ nguyên lịch sử, chỉ ẩn khỏi danh sách đang dùng. */
+    private void confirmArchiveWallet(int walletId, String name) {
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
+                "Lưu trữ ví",
+                "Lưu trữ ví \"" + name + "\"? Lịch sử giao dịch vẫn được giữ lại.",
+                "Lưu trữ",
+                (sheet, button) -> {
+                    api.archiveWallet(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (response.isSuccessful()) {
+                                toast("Đã lưu trữ ví");
+                                loadWallets();
+                            } else {
+                                showApiError("Không lưu trữ được", response);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi mạng", t);
+                        }
+                    });
+                    return true;
+                }));
+    }
+
+    /**
+     * Xóa ví cùng toàn bộ lịch sử. Ví chia sẻ không xóa vĩnh viễn được (máy chủ giữ lịch sử chung
+     * của các thành viên) nên chỉ mời lưu trữ thay vì để người dùng gặp lỗi sau khi đã xác nhận.
+     */
+    private void confirmDeleteWallet(Map<String, Object> wallet, int walletId, String name) {
+        if (Boolean.TRUE.equals(wallet.get("is_shared"))) {
+            ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetForm(this,
+                    "Xóa ví " + name,
+                    ModernBottomSheetHelper.sheetBody(this,
+                            "Ví đang chia sẻ cho thành viên khác nên không xóa vĩnh viễn được: lịch sử chung sẽ mất theo. "
+                                    + "Bạn có thể lưu trữ ví để ẩn khỏi danh sách mà vẫn giữ nguyên lịch sử.",
+                            null),
+                    new String[]{"Lưu trữ ví"},
+                    new ModernBottomSheetHelper.SheetAction[]{
+                            (sheet, button) -> {
+                                confirmArchiveWallet(walletId, name);
+                                return true;
+                            }
+                    },
+                    "Đóng"));
+            return;
+        }
+
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetConfirm(this,
+                "Xóa ví và toàn bộ lịch sử",
+                "Xóa vĩnh viễn ví \"" + name + "\" cùng toàn bộ giao dịch, chuyển khoản, ngân sách, nợ và dữ liệu "
+                        + "liên quan? Thao tác này không thể hoàn tác.",
+                "Xóa vĩnh viễn",
+                (sheet, button) -> {
+                    api.deleteWalletAndHistory(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+                        @Override
+                        public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                            if (handleUnauthorized(response)) return;
+                            if (!response.isSuccessful() || response.body() == null) {
+                                showApiError("Không xóa được ví", response);
+                                return;
+                            }
+                            if (offline != null) offline.clearWalletHistory(walletId);
+                            Map<String, Object> deleted = response.body().get("deleted") instanceof Map
+                                    ? (Map<String, Object>) response.body().get("deleted") : new HashMap<>();
+                            toast("Đã xóa ví và lịch sử: " + deleted.getOrDefault("transactions", 0)
+                                    + " giao dịch, " + deleted.getOrDefault("debts", 0) + " khoản nợ");
+                            loadWallets();
+                        }
+
+                        @Override
+                        public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                            showNetworkError("Lỗi kết nối", t);
+                        }
+                    });
+                    return true;
+                }));
     }
 
     /** Quay lại từ trang chi tiết ví: nạp lại để thấy ví vừa lưu trữ, ngưỡng hoặc thành viên mới. */
