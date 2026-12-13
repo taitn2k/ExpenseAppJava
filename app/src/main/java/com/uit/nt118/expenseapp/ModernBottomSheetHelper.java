@@ -2,15 +2,19 @@ package com.uit.nt118.expenseapp;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 
@@ -57,7 +61,138 @@ public final class ModernBottomSheetHelper {
         dialog.setContentView(customView);
         wireButtons(customView, dialog);
         dialog.show();
+        // Sheet mở ở trạng thái mở rộng: trạng thái mặc định có thể đặt sheet ở vị trí thu gọn nên phần
+        // cuối nội dung và hàng nút nằm dưới màn hình.
+        dialog.getBehavior().setSkipCollapsed(true);
+        dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        // Chỉ sau khi hiện mới biết chỗ thật còn trống, nên chốt chiều cao ở đây.
+        customView.post(() -> fitSheetToScreen(activity, dialog, customView));
         return dialog;
+    }
+
+    /**
+     * Chốt chiều cao sheet theo chỗ thật còn trống.
+     *
+     * Mọi chỗ đều được đặt chiều cao tường minh: tay cầm, tiêu đề, hàng nút giữ đúng chiều cao tự nhiên
+     * và vùng nội dung nhận phần còn lại. Không đặt tường minh thì LinearLayout chia chỗ theo kiểu "ai
+     * đo trước thì lấy" — vùng nội dung (wrap_content) nuốt hết phần còn lại và hàng nút bị ép xuống 0,
+     * đúng lỗi làm nút "Đóng" biến mất khỏi sheet "Tất toán nợ - tổng hợp".
+     */
+    private static void fitSheetToScreen(Activity activity, BottomSheetDialog dialog, View sheet) {
+        ScrollView scroll = firstScrollView(sheet);
+        if (scroll == null) {
+            return;
+        }
+        int available = availableHeight(activity, dialog, sheet);
+        if (available <= 0) {
+            return;
+        }
+
+        ViewGroup root = sheet instanceof ViewGroup ? (ViewGroup) sheet : null;
+        View actions = sheet.findViewById(R.id.llSheetActions);
+        View container = sheet.findViewById(R.id.llContentContainer);
+        if (root == null || actions == null || container == null) {
+            return;
+        }
+
+        int width = root.getWidth() > 0
+                ? root.getWidth()
+                : activity.getResources().getDisplayMetrics().widthPixels;
+        int exactWidth = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
+
+        // Phần cố định: tay cầm, tiêu đề, hàng nút và các khoảng đệm của khung sheet / khung nội dung.
+        int fixed = slotHeight(root.getChildAt(0), exactWidth)
+                + slotHeight(sheet.findViewById(R.id.tvSheetTitle), exactWidth)
+                + slotHeight(actions, exactWidth)
+                + root.getPaddingTop() + root.getPaddingBottom()
+                + container.getPaddingTop() + container.getPaddingBottom();
+
+        // Đo vùng nội dung theo đúng bề rộng đang hiển thị: đo với bề rộng 0 thì TextView không xuống
+        // dòng, chiều cao bị hụt và dòng cuối của nội dung bị cắt mất.
+        int scrollWidth = scroll.getWidth() > 0
+                ? scroll.getWidth()
+                : width - container.getPaddingLeft() - container.getPaddingRight();
+        scroll.measure(View.MeasureSpec.makeMeasureSpec(scrollWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int natural = scroll.getMeasuredHeight();
+        int contentHeight = Math.min(natural, Math.max(available - fixed, dp(activity, 72)));
+
+        setHeight(scroll, contentHeight);
+        setHeight(container, contentHeight + container.getPaddingTop() + container.getPaddingBottom());
+        setHeight(actions, actions.getMeasuredHeight());
+        setHeight(sheet, fixed + contentHeight);
+
+        // Nội dung dài hơn chỗ trống thì tắt kéo sheet: khi bật kéo, BottomSheetBehavior giành mất thao
+        // tác vuốt xuống nên nội dung cuộn xuống được mà không cuộn lên được (đúng lỗi đã đo: vuốt lên
+        // đổi ảnh, vuốt xuống trả về nguyên trạng). Sheet ngắn không có gì để cuộn nên vẫn giữ kéo xuống
+        // để đóng như bình thường.
+        dialog.getBehavior().setDraggable(natural <= contentHeight);
+    }
+
+    /**
+     * Chiều cao tự nhiên của một chỗ trong sheet, kể cả lề trên/dưới; view đang ẩn tính là 0.
+     */
+    private static int slotHeight(View view, int widthSpec) {
+        if (view == null || view.getVisibility() == View.GONE) {
+            return 0;
+        }
+        view.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int height = view.getMeasuredHeight();
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+            height += margins.topMargin + margins.bottomMargin;
+        }
+        return height;
+    }
+
+    /** Đặt chiều cao tường minh cho một view, giữ nguyên các thuộc tính khác. */
+    private static void setHeight(View view, int height) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        params.height = height;
+        view.setLayoutParams(params);
+    }
+
+    /**
+     * Chiều cao dùng được cho sheet: nhỏ hơn giữa vùng hiển thị của cửa sổ dialog và khung chứa sheet,
+     * trừ 12dp an toàn cho thanh hệ thống.
+     */
+    private static int availableHeight(Activity activity, BottomSheetDialog dialog, View sheet) {
+        View decor = dialog.getWindow() == null
+                ? activity.getWindow().getDecorView()
+                : dialog.getWindow().getDecorView();
+        Rect frame = new Rect();
+        decor.getWindowVisibleDisplayFrame(frame);
+        int available = frame.height();
+
+        // Khung chứa sheet (CoordinatorLayout của dialog) là chỗ tối đa sheet được phép chiếm.
+        ViewParent outer = sheet.getParent() instanceof View
+                ? ((View) sheet.getParent()).getParent()
+                : null;
+        if (outer instanceof View && ((View) outer).getHeight() > 0) {
+            available = Math.min(available, ((View) outer).getHeight());
+        }
+        if (available <= 0) {
+            available = activity.getResources().getDisplayMetrics().heightPixels;
+        }
+        return available - dp(activity, 12);
+    }
+
+    /** Vùng cuộn đầu tiên trong cây view (nội dung sheet chỉ có tối đa một vùng như vậy). */
+    private static ScrollView firstScrollView(View view) {
+        if (view instanceof ScrollView) {
+            return (ScrollView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ScrollView found = firstScrollView(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ Nội dung sheet
@@ -109,12 +244,10 @@ public final class ModernBottomSheetHelper {
             if (body instanceof ViewGroup) {
                 body.setPadding(0, 0, 0, 0);
             }
-            // Biểu mẫu dài (ScrollView) chỉ chiếm tối đa 55% màn hình rồi cuộn bên trong.
-            if (body instanceof ScrollView) {
-                body.setLayoutParams(new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, maxContentHeight(activity)));
-            }
-            content.addView(body);
+            // Chiều cao vùng nội dung do showBottomSheet() giới hạn sau khi sheet hiện, để tay cầm,
+            // tiêu đề và hàng nút luôn nằm trong màn hình.
+            content.addView(body, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
         LinearLayout row = sheet.findViewById(R.id.llSheetActions);
@@ -198,13 +331,7 @@ public final class ModernBottomSheetHelper {
             rows.addView(row);
         }
 
-        ScrollView scroll = new ScrollView(activity);
-        int maxHeight = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.55f);
-        int contentHeight = labels.length * dp(activity, 60);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.min(contentHeight, maxHeight)));
-        scroll.addView(rows);
-        return scroll;
+        return scrolling(activity, rows);
     }
 
     /** Sheet chọn một dòng trong danh sách; nút phụ "Hủy". */
@@ -222,6 +349,12 @@ public final class ModernBottomSheetHelper {
 
     // ------------------------------------------------------------------ Dựng view con
 
+    /**
+     * Nội dung dạng đoạn văn, luôn đặt trong ScrollView để đoạn dài cuộn được bên trong sheet.
+     * Trước đây đoạn ngắn (tối đa 14 dòng) trả về TextView trần: sheet dài hơn màn hình thì phần cuối
+     * bị cắt mất và hàng nút bị đẩy ra ngoài, không còn cách nào cuộn tới (lỗi "cuộn xuống rồi không
+     * cuộn lên được" ở sheet "Tất toán nợ - tổng hợp").
+     */
     private static View messageView(Activity activity, String message) {
         String value = message == null ? "" : message;
         TextView text = new TextView(activity);
@@ -229,16 +362,20 @@ public final class ModernBottomSheetHelper {
         text.setTextColor(ContextCompat.getColor(activity, R.color.text_primary));
         text.setTextSize(14);
         text.setLineSpacing(dp(activity, 6), 1.15f);
+        return scrolling(activity, text);
+    }
 
-        int lines = value.split("\n", -1).length;
-        if (lines <= 14) {
-            return text;
-        }
+    /**
+     * Bọc nội dung trong ScrollView cao theo nội dung; chiều cao tối đa do showBottomSheet() quyết
+     * định sau khi đo được chỗ trống thật của sheet.
+     */
+    private static ScrollView scrolling(Activity activity, View content) {
         ScrollView scroll = new ScrollView(activity);
-        int maxHeight = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.55f);
+        scroll.setFillViewport(false);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.min(lines * dp(activity, 22), maxHeight)));
-        scroll.addView(text);
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        scroll.addView(content, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         return scroll;
     }
 
@@ -265,10 +402,6 @@ public final class ModernBottomSheetHelper {
         params.setMargins(dp(activity, 4), 0, dp(activity, 4), 0);
         button.setLayoutParams(params);
         return button;
-    }
-
-    private static int maxContentHeight(Activity activity) {
-        return (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.55f);
     }
 
     private static int dp(Activity activity, int value) {

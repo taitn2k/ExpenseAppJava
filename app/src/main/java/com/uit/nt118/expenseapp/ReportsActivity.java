@@ -1079,18 +1079,25 @@ public class ReportsActivity extends BaseActivity {
         return row;
     }
 
-    /** Một ô ngày: số ngày, rồi số tiền thu (xanh) và chi (đỏ) nếu ngày đó có phát sinh. */
+    /**
+     * Một ô ngày: số ngày, rồi số tiền thu (xanh) và chi (đỏ) nếu ngày đó có phát sinh.
+     * Số ngày và số tiền căn giữa theo chiều ngang cho cân trong ô; số ngày vẫn nằm ở đỉnh ô để
+     * mọi ô trong lưới thẳng hàng với nhau (nếu căn giữa cả chiều dọc thì ô có phát sinh và ô trống
+     * sẽ lệch nhau).
+     */
     private View calendarDayCell(int day, Map<String, float[]> byDay) {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setLayoutParams(cellParams(LinearLayout.LayoutParams.MATCH_PARENT));
         cell.setBackgroundResource(R.drawable.bg_input);
         cell.setPadding(dp(4), dp(3), dp(4), dp(3));
+        cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
 
         TextView tvDay = new TextView(this);
         tvDay.setText(String.valueOf(day));
         tvDay.setTextSize(11f);
         tvDay.setTextColor(getColor(R.color.text_secondary));
+        tvDay.setGravity(android.view.Gravity.CENTER);
         cell.addView(tvDay);
 
         float[] values = byDay.get(String.format(Locale.US, "%04d-%02d-%02d", reportYear, reportMonth, day));
@@ -1122,6 +1129,7 @@ public class ReportsActivity extends BaseActivity {
         tv.setTextSize(9f);
         tv.setMaxLines(1);
         tv.setTextColor(getColor(colorRes));
+        tv.setGravity(android.view.Gravity.CENTER);
         return tv;
     }
 

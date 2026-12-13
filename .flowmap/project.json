@@ -24,6 +24,52 @@
       "updatedAt": 1796226453078
     },
     {
+      "id": "feature:app-ui-refresh",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/BudgetsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/DebtsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/GoalsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/InsightsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/MainActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ModernBottomSheetHelper.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/RecurringActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/ReportsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/SettingsActivity.java",
+        "app/src/main/java/com/uit/nt118/expenseapp/WalletsActivity.java",
+        "app/src/main/res/layout/bottom_sheet_dialog_base.xml",
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/res/drawable/bg_input.xml",
+        "app/src/main/res/layout/activity_login.xml",
+        "app/src/main/res/layout/activity_forgot_password.xml",
+        "app/src/main/res/values/themes.xml",
+        "app/src/main/res/layout/view_main_header.xml",
+        "app/src/main/res/layout/activity_reports.xml",
+        "app/src/main/res/layout/activity_settings.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/UiUtils.java",
+        "app/src/main/res/drawable/ic_chevron_left.xml",
+        "app/src/main/res/drawable/ic_chevron_right.xml",
+        "app/src/main/res/drawable/ic_export.xml",
+        "app/src/main/res/drawable/ic_report_text.xml",
+        "app/src/main/res/layout/view_screen_header.xml",
+        "app/build.gradle.kts",
+        "app/src/main/java/com/uit/nt118/expenseapp/BaseActivity.java",
+        "app/src/main/res/layout/activity_wallets.xml",
+        "app/src/main/res/drawable/ic_more_vert.xml",
+        "app/src/main/res/values/colors.xml",
+        "app/src/main/res/drawable/bg_wallet_card.xml",
+        "app/src/main/res/layout/item_wallet_card.xml",
+        "app/src/main/res/layout/view_debt_segments.xml",
+        "app/src/main/res/layout/activity_list_screen.xml",
+        "app/src/main/res/drawable/bg_segment_selected.xml",
+        "app/src/main/res/drawable/bg_segment_track.xml"
+      ],
+      "tests": [
+        "app/src/test/java/com/uit/nt118/expenseapp/UiUtilsTest.java"
+      ],
+      "title": "Unified rounded text input style",
+      "updatedAt": 1797089089250
+    },
+    {
       "id": "feature:ci-apk-release",
       "paths": [
         "app/build.gradle.kts",
@@ -56,6 +102,16 @@
       "tests": [],
       "title": "Instant network change detection and offline banner",
       "updatedAt": 1796399153632
+    },
+    {
+      "id": "feature:daily-cashflow-calendar",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/ReportsActivity.java",
+        "app/src/main/res/layout/activity_reports.xml"
+      ],
+      "tests": [],
+      "title": "Daily cash-flow calendar in reports",
+      "updatedAt": 1797161125741
     },
     {
       "id": "feature:finance-automation-and-insights",
@@ -104,6 +160,45 @@
       "tests": [],
       "title": "Modern bottom sheet dialogs",
       "updatedAt": 1797071293672
+    },
+    {
+      "id": "feature:module.app.src.main.java.com.uit.nt118.expenseapp",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/MoreActivity.java"
+      ],
+      "tests": [],
+      "title": "app.src.main.java.com.uit.nt118.expenseapp",
+      "updatedAt": 1797083086417
+    },
+    {
+      "id": "feature:module.app.src.main.res.drawable",
+      "paths": [
+        "app/src/main/res/drawable/bg_more_card.xml",
+        "app/src/main/res/drawable/ic_more_calendar.xml",
+        "app/src/main/res/drawable/ic_more_budget.xml",
+        "app/src/main/res/drawable/bg_more_icon.xml",
+        "app/src/main/res/drawable/ic_more_recurring.xml",
+        "app/src/main/res/drawable/divider_more_row.xml",
+        "app/src/main/res/drawable/ic_more_goal.xml",
+        "app/src/main/res/drawable/ic_more_insight.xml",
+        "app/src/main/res/drawable/ic_more_debt.xml",
+        "app/src/main/res/drawable/ic_more_settings.xml",
+        "app/src/main/res/drawable/ic_more_networth.xml",
+        "app/src/main/res/drawable/ic_more_sync.xml"
+      ],
+      "tests": [],
+      "title": "app.src.main.res.drawable",
+      "updatedAt": 1797083082978
+    },
+    {
+      "id": "feature:module.app.src.main.res.layout",
+      "paths": [
+        "app/src/main/res/layout/item_more_row.xml",
+        "app/src/main/res/layout/activity_more.xml"
+      ],
+      "tests": [],
+      "title": "app.src.main.res.layout",
+      "updatedAt": 1797083086401
     },
     {
       "id": "feature:module.github.workflows",
@@ -321,7 +416,7 @@
       ]
     }
   ],
-  "revision": 31,
+  "revision": 45,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }
