@@ -41,6 +41,7 @@ public class WalletsActivity extends BaseActivity {
         if (!requireSession()) return;
 
         setScreenTitle("Ví & tài khoản");
+        addHeaderAction(R.drawable.ic_refresh, "Tải lại danh sách ví", v -> loadWallets());
         tvEmptyWallets = findViewById(R.id.tvEmptyWallets);
 
         adapter = new WalletAdapter();

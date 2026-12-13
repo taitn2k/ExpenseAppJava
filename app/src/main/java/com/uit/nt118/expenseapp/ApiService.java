@@ -121,6 +121,10 @@ public interface ApiService {
     @GET("api/wallets/{id}/approvals")
     Call<Map<String, Object>> getWalletApprovals(@Header("Authorization") String bearerToken, @Path("id") int walletId);
 
+    /** Khoản chi đã bị chủ ví từ chối: thành viên đọc được yêu cầu của chính mình. */
+    @GET("api/wallets/{id}/approvals/rejected")
+    Call<Map<String, Object>> getRejectedApprovals(@Header("Authorization") String bearerToken, @Path("id") int walletId);
+
     @PUT("api/wallets/{id}/approval-threshold")
     Call<Map<String, Object>> setWalletApprovalThreshold(
             @Header("Authorization") String bearerToken,

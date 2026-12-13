@@ -33,6 +33,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".RegisterActivity"
+            android:exported="false"
+            android:label="Đăng ký"
+            android:parentActivityName=".LoginActivity" />
+
+        <activity
             android:name=".ForgotPasswordActivity"
             android:exported="false"
             android:label="Quên mật khẩu"

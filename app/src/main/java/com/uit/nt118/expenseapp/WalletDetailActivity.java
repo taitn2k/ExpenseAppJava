@@ -64,6 +64,9 @@ public class WalletDetailActivity extends BaseActivity {
     private LinearLayout memberList;
     private Button addMemberButton;
 
+    /** Khoản chi đã bị chủ ví từ chối (thành viên thấy yêu cầu của chính mình). */
+    private final List<Map<String, Object>> rejectedApprovals = new ArrayList<>();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -85,6 +88,7 @@ public class WalletDetailActivity extends BaseActivity {
         attachTransactions();
         loadWallet();
         loadMembers();
+        loadRejectedApprovals();
         loadTransactions();
     }
 
@@ -218,6 +222,13 @@ public class WalletDetailActivity extends BaseActivity {
 
     /** Thanh chọn loại giao dịch và danh sách lịch sử chiếm phần lớn màn hình. */
     private void attachTransactions() {
+        ListView list = findViewById(R.id.lvWalletTransactions);
+
+        // Khối đầu trang gắn làm header của ListView: cuộn xuống thì nó trôi đi và lịch sử giao dịch
+        // chiếm trọn màn hình, nhờ vậy xem được nhiều giao dịch hơn hẳn so với khối cố định trên đầu.
+        View header = getLayoutInflater().inflate(R.layout.view_wallet_detail_header, list, false);
+        list.addHeaderView(header, null, false);
+
         tvTxSectionTitle = findViewById(R.id.tvTxSectionTitle);
         tvTxSummary = findViewById(R.id.tvTxSummary);
         tvTxEmpty = findViewById(R.id.tvTxEmpty);
@@ -234,7 +245,7 @@ public class WalletDetailActivity extends BaseActivity {
 
         // Dòng phụ hiện tên thành viên đã tạo giao dịch thay cho tên ví (đang ở đúng ví này).
         transactionAdapter = new TransactionAdapter(this, transactions, true);
-        ((ListView) findViewById(R.id.lvWalletTransactions)).setAdapter(transactionAdapter);
+        list.setAdapter(transactionAdapter);
     }
 
     /** Đổi loại giao dịch đang xem: tải lại danh sách theo bộ lọc mới. */
@@ -405,6 +416,8 @@ public class WalletDetailActivity extends BaseActivity {
         tvMembersTitle = findViewById(R.id.tvMembersTitle);
         addMemberButton = findViewById(R.id.btnAddMember);
         memberList.removeAllViews();
+        // Hiện đủ mọi thành viên: khối đầu trang cuộn theo danh sách nên không cần giới hạn chiều cao.
+        showAllMembers();
 
         tvMembersTitle.setText(members.isEmpty()
                 ? "Thành viên ví"
@@ -448,6 +461,18 @@ public class WalletDetailActivity extends BaseActivity {
 
         addMemberButton.setVisibility(canRevoke ? View.VISIBLE : View.GONE);
         addMemberButton.setOnClickListener(v -> showAddMemberDialog());
+    }
+
+    /**
+     * Khung thành viên cao theo nội dung để hiện đủ mọi thành viên. Khối đầu trang nằm trong header
+     * của danh sách nên số lượng thành viên không còn lấy mất chỗ cố định của lịch sử giao dịch.
+     */
+    private void showAllMembers() {
+        View box = findViewById(R.id.svMemberList);
+        if (box == null) return;
+        android.view.ViewGroup.LayoutParams params = box.getLayoutParams();
+        params.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+        box.setLayoutParams(params);
     }
 
     private boolean isMe(Map<String, Object> member) {
@@ -665,6 +690,7 @@ public class WalletDetailActivity extends BaseActivity {
                     loadPendingApprovals();
                     loadWallet();
                     loadTransactions();
+                    loadRejectedApprovals();
                 } else showApiError("Không xử lý được yêu cầu", response);
             }
 
@@ -673,6 +699,54 @@ public class WalletDetailActivity extends BaseActivity {
                 showNetworkError("Lỗi kết nối", t);
             }
         });
+    }
+
+    // ------------------------------------------------- Khoản chi bị từ chối
+
+    /**
+     * Khoản chi đã bị chủ ví từ chối. Khoản chi bị từ chối không sinh giao dịch, nên nếu không có
+     * mục này thì thành viên không hề biết mình vừa bị từ chối.
+     */
+    private void loadRejectedApprovals() {
+        api.getRejectedApprovals(bearerToken, walletId).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (handleUnauthorized(response)) return;
+                if (!response.isSuccessful() || response.body() == null) return;
+                UiUtils.collectList(response.body(), "approvals", rejectedApprovals);
+                renderRejectedCard();
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                // Mất mạng: giữ nguyên thẻ đang hiện, không chặn phần lịch sử giao dịch.
+            }
+        });
+    }
+
+    private void renderRejectedCard() {
+        TextView card = findViewById(R.id.tvRejectedCard);
+        if (card == null) return;
+        if (rejectedApprovals.isEmpty()) {
+            card.setVisibility(View.GONE);
+            return;
+        }
+        card.setVisibility(View.VISIBLE);
+        card.setText("⚠ " + rejectedApprovals.size() + " khoản chi bị từ chối · Xem");
+        card.setOnClickListener(v -> showRejectedApprovals());
+    }
+
+    private void showRejectedApprovals() {
+        List<String> labels = new ArrayList<>();
+        for (Map<String, Object> item : rejectedApprovals) {
+            String reviewer = item.get("reviewer_name") == null ? "chủ ví" : String.valueOf(item.get("reviewer_name"));
+            labels.add(item.get("requester_name") + " · " + item.get("category_name") + " · "
+                    + UiUtils.money(item.get("amount"))
+                    + (item.get("note") == null ? "" : "\n   " + item.get("note"))
+                    + "\n   Bị từ chối bởi " + reviewer + " · " + UiUtils.dateTime(item.get("reviewed_at")));
+        }
+        ModernBottomSheetHelper.showBottomSheet(this, ModernBottomSheetHelper.sheetRows(this,
+                "Khoản chi bị từ chối", null, labels.toArray(new String[0]), null, "Đóng"));
     }
 
     // ------------------------------------------------- Hoạt động ví chia sẻ

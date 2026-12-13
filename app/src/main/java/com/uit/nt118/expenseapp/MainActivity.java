@@ -220,6 +220,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
 
+        findViewById(R.id.btnRefresh).setOnClickListener(v -> syncThenLoad());
         findViewById(R.id.btnOverflow).setOnClickListener(this::showMainMenu);
         BottomNavigationView navigation = findViewById(R.id.bottomNavigation);
         navigation.setSelectedItemId(R.id.nav_home);

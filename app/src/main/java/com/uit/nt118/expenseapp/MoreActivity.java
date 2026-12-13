@@ -16,6 +16,9 @@ public class MoreActivity extends BaseActivity {
         setContentView(R.layout.activity_more);
         if (!requireSession()) return;
         setScreenTitle("Thêm tính năng");
+        // Màn hình này chỉ là danh sách tính năng nên "tải lại" chính là đẩy dữ liệu offline đang chờ.
+        addHeaderAction(R.drawable.ic_refresh, "Đồng bộ lại", v -> syncManager.sync((pushed, failed, cached, online) ->
+                toast(online ? "Đã đồng bộ · " + pushed + " mục đã gửi" : "Không có mạng · dữ liệu sẽ đồng bộ khi trực tuyến")));
 
         LinearLayout planning = findViewById(R.id.groupPlanning);
         addRow(planning, R.drawable.ic_more_calendar, "Lịch tài chính", FinancialCalendarActivity.class);

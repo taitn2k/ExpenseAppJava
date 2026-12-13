@@ -99,7 +99,8 @@ public class ReportsActivity extends BaseActivity {
         swipeRefresh = findViewById(R.id.swipeRefresh);
         chartContainer = findViewById(R.id.chartContainer);
 
-        // Hai hành động phụ nằm ở góc phải thanh tiêu đề để nhường chỗ cho biểu đồ.
+        // Ba hành động phụ nằm ở góc phải thanh tiêu đề để nhường chỗ cho biểu đồ.
+        addHeaderAction(R.drawable.ic_refresh, "Tải lại báo cáo", v -> loadReport(selectedType));
         addHeaderAction(R.drawable.ic_export, "Xuất báo cáo (CSV/PDF)", v -> showExportDialog());
         addHeaderAction(R.drawable.ic_report_text, "Xem báo cáo chi tiết", v -> showDetailedTextReport());
 

@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Trang chi tiết một ví. Toàn bộ nội dung nằm trong một vùng cuộn dọc nên xem bằng cách cuộn lên
-  xuống. Khung thành viên có chiều cao cố định (132dp) và cuộn riêng bên trong: thêm thành viên
-  không làm hẹp phần lịch sử giao dịch như trước. Lịch sử giao dịch chia hai loại thu nhập / chi
-  tiêu, có nút lọc theo tên và theo loại. Các tính năng quản lý còn lại nằm trong menu ba chấm ở
-  góc phải thanh tiêu đề (BaseActivity.addHeaderAction).
+  Trang chi tiết một ví. Khối đầu trang (thẻ ví, thành viên, khoản chi bị từ chối, tiêu đề và bộ lọc
+  loại giao dịch) nằm trong view_wallet_detail_header và được gắn làm header của ListView bên dưới,
+  nên khi cuộn xuống lịch sử giao dịch chiếm trọn màn hình: xem được nhiều giao dịch nhất. Các tính
+  năng quản lý ví nằm trong menu ba chấm ở thanh tiêu đề (BaseActivity.addHeaderAction).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
@@ -29,203 +27,20 @@
         android:indeterminateTint="@color/accent"
         android:visibility="gone" />
 
-    <!-- Vùng cuộn của cả trang: thẻ ví, khung thành viên cố định và lịch sử giao dịch. -->
-    <ScrollView
-        android:id="@+id/svWalletDetail"
+    <!--
+      Lịch sử giao dịch là phần cuộn duy nhất của màn hình và chiếm hết khoảng trống còn lại; khối
+      đầu trang nằm trong header của nó nên trôi đi khi cuộn.
+    -->
+    <ListView
+        android:id="@+id/lvWalletTransactions"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="6dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:fillViewport="true"
-        android:scrollbars="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="12dp">
-
-            <!-- Thẻ thông tin ví: tên ví, số dư in đậm và dòng mô tả vai trò/trạng thái. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_hero"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/tvDetailWalletName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.04"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tvDetailBalance"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0 ₫"
-                    android:textColor="@color/text_primary"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvDetailMeta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <!--
-              Thành viên ví: chiều cao cố định nên dù chia sẻ thêm bao nhiêu người thì phần lịch sử
-              giao dịch bên dưới vẫn giữ nguyên kích thước; danh sách thành viên cuộn bên trong khung.
-            -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="132dp"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_more_card"
-                android:orientation="vertical"
-                android:paddingStart="12dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="4dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvMembersTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Thành viên ví"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAddMember"
-                        style="@style/Widget.ExpenseAppJava.Button.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:text="+ Chia sẻ"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <ScrollView
-                    android:id="@+id/svMemberList"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:scrollbars="vertical">
-
-                    <LinearLayout
-                        android:id="@+id/llMemberList"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </ScrollView>
-            </LinearLayout>
-
-            <!-- Lịch sử giao dịch: tiêu đề, số liệu tổng và nút lọc theo tên/loại. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvTxSectionTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Lịch sử giao dịch"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvTxSummary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageButton
-                    android:id="@+id/btnTxFilter"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_input"
-                    android:contentDescription="Lọc giao dịch"
-                    android:padding="9dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_filter"
-                    app:tint="@color/text_primary" />
-            </LinearLayout>
-
-            <include
-                android:id="@+id/txTypeSegments"
-                layout="@layout/view_tx_type_segments"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="14dp" />
-
-            <TextView
-                android:id="@+id/tvTxEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_note"
-                android:padding="14dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <!--
-              Danh sách giao dịch cao theo nội dung: cả trang cuộn nên lịch sử không bị co lại theo
-              số lượng thành viên, và cuộn trong danh sách bị tắt để không tranh thao tác với trang.
-            -->
-            <ListView
-                android:id="@+id/lvWalletTransactions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="14dp"
-                android:clipToPadding="false"
-                android:divider="@android:color/transparent"
-                android:dividerHeight="8dp"
-                android:nestedScrollingEnabled="false" />
-        </LinearLayout>
-    </ScrollView>
+        android:divider="@android:color/transparent"
+        android:dividerHeight="6dp" />
 </LinearLayout>
