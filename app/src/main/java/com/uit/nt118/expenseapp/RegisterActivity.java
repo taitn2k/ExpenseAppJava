@@ -47,8 +47,8 @@ public class RegisterActivity extends BaseActivity {
             toast("Vui lòng nhập đủ họ tên, email và mật khẩu");
             return;
         }
-        if (password.length() < 4) {
-            toast("Mật khẩu phải có ít nhất 4 ký tự");
+        if (password.length() < 8) {
+            toast("Mật khẩu phải có ít nhất 8 ký tự");
             return;
         }
 

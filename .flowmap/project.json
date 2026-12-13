@@ -228,6 +228,21 @@
       "updatedAt": 1796398213021
     },
     {
+      "id": "feature:security-hardening",
+      "paths": [
+        "app/src/main/java/com/uit/nt118/expenseapp/ForgotPasswordActivity.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/RegisterActivity.java",
+        "app/src/main/res/xml/backup_rules.xml",
+        "app/src/main/res/xml/data_extraction_rules.xml",
+        "app/src/main/java/com/uit/nt118/expenseapp/SettingsActivity.java",
+        ".gitignore"
+      ],
+      "tests": [],
+      "title": "Gia cố bảo mật backend + app (OTP hash, secret guard, backup, limits)",
+      "updatedAt": 1797180363301
+    },
+    {
       "id": "feature:user-feedback",
       "paths": [
         "app/src/main/res/drawable/ic_more_feedback.xml",
@@ -456,7 +471,6 @@
         ".gitignore",
         "AGENTS.md",
         "CLAUDE.md",
-        "app-debug.apk",
         "build.gradle.kts",
         "build.txt",
         "c.txt",
@@ -469,7 +483,7 @@
       ]
     }
   ],
-  "revision": 60,
+  "revision": 63,
   "schema": 1,
   "spec": "Kept by the host: one module per folder of the project map, each depending on the modules its code imports."
 }

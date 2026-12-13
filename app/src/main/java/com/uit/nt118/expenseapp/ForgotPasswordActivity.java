@@ -67,8 +67,8 @@ public class ForgotPasswordActivity extends BaseActivity {
         String code = etOtp.getText().toString().trim();
         String newPassword = etNewPassword.getText().toString();
 
-        if (email.isEmpty() || code.isEmpty() || newPassword.length() < 4) {
-            toast("Nhập email, mã OTP và mật khẩu mới (>= 4 ký tự)");
+        if (email.isEmpty() || code.isEmpty() || newPassword.length() < 8) {
+            toast("Nhập email, mã OTP và mật khẩu mới (>= 8 ký tự)");
             return;
         }
 

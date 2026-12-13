@@ -170,7 +170,7 @@ public class SettingsActivity extends BaseActivity {
         container.addView(etCurrent);
 
         final EditText etNew = new EditText(SettingsActivity.this);
-        etNew.setHint("Mật khẩu mới (>= 4 ký tự)");
+        etNew.setHint("Mật khẩu mới (>= 8 ký tự)");
         etNew.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         UiUtils.styleDialogEditText(SettingsActivity.this, etNew);
         container.addView(etNew);

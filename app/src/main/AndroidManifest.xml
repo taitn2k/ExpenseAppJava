@@ -6,9 +6,16 @@
     <!-- Android 13 trở lên phải xin quyền này mới hiện được thông báo nhắc định kỳ/cảnh báo ngân sách -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!--
+      allowBackup vẫn bật nhưng loại trừ đúng hai thứ nhạy cảm: auth_prefs (JWT + refresh token)
+      và expense_offline.db (toàn bộ giao dịch đã đệm để xem offline). Không khai thì cả hai sẽ vào
+      bản sao lưu Google / adb backup.
+    -->
     <application
         android:name=".ExpenseApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:label="Sổ Thu Chi"
         android:supportsRtl="true"
         android:theme="@style/Theme.ExpenseAppJava">
