@@ -11,4 +11,9 @@
     <!-- Chiều cao tối thiểu để ô nhập không bị bẹp -->
     <dimen name="input_min_height">52dp</dimen>
     <dimen name="input_text_size">14sp</dimen>
+    <!-- Ô nhập / ô chọn trong biểu mẫu nhiều dòng của bottom sheet (ví dụ "Thêm khoản nợ / cho vay"
+         có bảy dòng): thấp và sát nhau hơn để cả biểu mẫu lẫn hàng nút lọt trong màn hình. -->
+    <dimen name="input_min_height_compact">40dp</dimen>
+    <dimen name="input_padding_vertical_compact">8dp</dimen>
+    <dimen name="input_margin_vertical_compact">4dp</dimen>
 </resources>

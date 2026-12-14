@@ -219,6 +219,43 @@ public final class UiUtils {
     }
 
     /**
+     * Như {@link #styleDialogEditText} nhưng thấp hơn: dùng cho biểu mẫu nhiều dòng trong bottom
+     * sheet (ví dụ "Thêm khoản nợ / cho vay" có bảy dòng) để cả biểu mẫu lẫn hàng nút lọt trong
+     * màn hình.
+     */
+    public static void styleCompactDialogEditText(Context context, EditText editText) {
+        styleDialogEditText(context, editText);
+        int padH = context.getResources().getDimensionPixelSize(R.dimen.input_padding_horizontal);
+        int padV = context.getResources().getDimensionPixelSize(R.dimen.input_padding_vertical_compact);
+        editText.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.input_min_height_compact));
+        editText.setPadding(padH, padV, padH, padV);
+        editText.setLayoutParams(compactInputParams(context));
+    }
+
+    /** Như {@link #styleDialogSpinner} nhưng thấp hơn, cùng lý do như trên. */
+    public static void styleCompactDialogSpinner(Context context, android.widget.Spinner spinner) {
+        styleDialogSpinner(context, spinner);
+        // Ô chọn tự cao theo mục bên trong (48dp) nên phải chốt chiều cao cho bằng các ô nhập cùng
+        // biểu mẫu. Mục bên trong đã tự canh giữa chữ, nên không đệm dọc thêm — đệm vào là chữ bị cắt.
+        int padH = context.getResources().getDimensionPixelSize(R.dimen.input_padding_horizontal);
+        spinner.setPadding(padH, 0, padH, 0);
+        LinearLayout.LayoutParams params = compactInputParams(context);
+        params.height = context.getResources().getDimensionPixelSize(R.dimen.input_min_height_compact);
+        spinner.setLayoutParams(params);
+    }
+
+    /** Lề dọc sát nhau cho các dòng của biểu mẫu nhiều dòng trong bottom sheet. */
+    private static LinearLayout.LayoutParams compactInputParams(Context context) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        int marginV = context.getResources().getDimensionPixelSize(R.dimen.input_margin_vertical_compact);
+        params.setMargins(0, marginV, 0, marginV);
+        return params;
+    }
+
+    /**
      * App chạy tràn viền (edge-to-edge từ Android 15) nên nội dung bị vẽ dưới thanh trạng thái
      * và thanh điều hướng. Hàm này đẩy nội dung vào vùng an toàn: trên là thanh trạng thái,
      * dưới là thanh điều hướng, nhờ vậy không còn chồng lên tiêu đề hay bị che mất nút.

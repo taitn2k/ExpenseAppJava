@@ -245,8 +245,12 @@ public final class ModernBottomSheetHelper {
                 body.setPadding(0, 0, 0, 0);
             }
             // Chiều cao vùng nội dung do showBottomSheet() giới hạn sau khi sheet hiện, để tay cầm,
-            // tiêu đề và hàng nút luôn nằm trong màn hình.
-            content.addView(body, new LinearLayout.LayoutParams(
+            // tiêu đề và hàng nút luôn nằm trong màn hình. Việc giới hạn đó tìm vùng cuộn đầu tiên
+            // trong sheet, nên nội dung chưa có vùng cuộn phải được bọc vào đây; không bọc thì sheet
+            // cao hơn màn hình và hàng nút bị đẩy ra ngoài (nút "Lưu" mất ở sheet "Thêm khoản nợ /
+            // cho vay" có bảy dòng).
+            View scrollable = body instanceof ScrollView ? body : scrolling(activity, body);
+            content.addView(scrollable, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
@@ -386,8 +390,14 @@ public final class ModernBottomSheetHelper {
         scroll.setFillViewport(false);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        scroll.addView(content, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        // Giữ lề của nội dung: ô nhập trong hộp thoại có lề dọc riêng, bỏ đi thì biểu mẫu dồn cục.
+        FrameLayout.LayoutParams inner = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams old = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
+            inner.setMargins(old.leftMargin, old.topMargin, old.rightMargin, old.bottomMargin);
+        }
+        scroll.addView(content, inner);
         return scroll;
     }
 

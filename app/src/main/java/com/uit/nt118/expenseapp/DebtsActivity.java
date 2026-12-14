@@ -270,44 +270,44 @@ public class DebtsActivity extends BaseActivity {
 
         final EditText etCounterparty = new EditText(DebtsActivity.this);
         etCounterparty.setHint("Tên người vay / cho vay");
-        UiUtils.styleDialogEditText(DebtsActivity.this, etCounterparty);
+        UiUtils.styleCompactDialogEditText(DebtsActivity.this, etCounterparty);
         container.addView(etCounterparty);
 
         final Spinner spDirection = new Spinner(DebtsActivity.this);
         spDirection.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"BORROWED - Tôi đi vay", "LENT - Tôi cho vay"}));
-        UiUtils.styleDialogSpinner(DebtsActivity.this, spDirection);
+        UiUtils.styleCompactDialogSpinner(DebtsActivity.this, spDirection);
         container.addView(spDirection);
 
         final EditText etPrincipal = new EditText(DebtsActivity.this);
         etPrincipal.setHint("Số tiền gốc");
         etPrincipal.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        UiUtils.styleDialogEditText(DebtsActivity.this, etPrincipal);
+        UiUtils.styleCompactDialogEditText(DebtsActivity.this, etPrincipal);
         container.addView(etPrincipal);
 
         final EditText etRate = new EditText(DebtsActivity.this);
         etRate.setHint("Lãi suất %/năm (bỏ trống = 0)");
         etRate.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        UiUtils.styleDialogEditText(DebtsActivity.this, etRate);
+        UiUtils.styleCompactDialogEditText(DebtsActivity.this, etRate);
         container.addView(etRate);
 
         final Spinner spInterestType = new Spinner(DebtsActivity.this);
         spInterestType.setAdapter(new ArrayAdapter<>(DebtsActivity.this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{"SIMPLE - Lãi trên dư nợ giảm dần", "COMPOUND - Trả góp đều"}));
-        UiUtils.styleDialogSpinner(DebtsActivity.this, spInterestType);
+        UiUtils.styleCompactDialogSpinner(DebtsActivity.this, spInterestType);
         container.addView(spInterestType);
 
         final EditText etTerm = new EditText(DebtsActivity.this);
         etTerm.setHint("Kỳ hạn (tháng, 0 = trả một lần)");
         etTerm.setInputType(InputType.TYPE_CLASS_NUMBER);
-        UiUtils.styleDialogEditText(DebtsActivity.this, etTerm);
+        UiUtils.styleCompactDialogEditText(DebtsActivity.this, etTerm);
         container.addView(etTerm);
 
         final EditText etStart = new EditText(DebtsActivity.this);
         etStart.setHint("Ngày bắt đầu (yyyy-MM-dd)");
         etStart.setText(UiUtils.today());
         UiUtils.attachDatePicker(DebtsActivity.this, etStart);
-        UiUtils.styleDialogEditText(DebtsActivity.this, etStart);
+        UiUtils.styleCompactDialogEditText(DebtsActivity.this, etStart);
         container.addView(etStart);
 
         ModernBottomSheetHelper.showBottomSheet(this,
