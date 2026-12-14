@@ -12,6 +12,13 @@
     <!-- Input field / Secondary item background: Subtle elevation #1A242C -->
     <color name="bg_input">#FF1A242C</color>
 
+    <!-- ===== Ô nhập chữ / ô chọn: nền TRẮNG ===== -->
+    <!-- Nền trắng đặc, viền xám nhạt, chữ sẫm: quay màn hình thấy rõ từng ô nhập, không bị
+         chìm vào nền tối của app. Dùng cho cả ô nhập chữ và ô chọn (Spinner). -->
+    <color name="bg_input_light">#FFFFFFFF</color>
+    <color name="border_input_light">#FFCBD5E1</color>  <!-- viền 1dp của ô nhập nền trắng -->
+    <color name="text_on_light">#FF0B1014</color>      <!-- chữ sẫm trên nền trắng -->
+
     <!-- ===== Borders & Dividers ===== -->
     <color name="border_surface">#FF222E38</color>   <!-- 1dp border for cards/sheets -->
     <color name="border_input">#FF2C3B47</color>     <!-- 1dp border for input fields -->

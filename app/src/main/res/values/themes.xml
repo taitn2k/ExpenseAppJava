@@ -41,6 +41,12 @@
         <item name="android:textColorTertiary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_muted</item>
 
+        <!-- Ô nhập chữ và ô chọn (Spinner) đều nền trắng, chữ sẫm: quay màn hình nhìn rõ.
+             Spinner khai trong XML (activity_settings.xml) và Spinner dựng bằng code đều ăn
+             theo đây; ô nhập dựng bằng code dùng UiUtils.styleDialogEditText. -->
+        <item name="android:spinnerStyle">@style/Widget.ExpenseAppJava.Spinner</item>
+        <item name="android:spinnerDropDownItemStyle">@style/Widget.ExpenseAppJava.SpinnerItem</item>
+
         <!-- Shape Appearance -->
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.App.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.App.Medium</item>
@@ -98,8 +104,8 @@
 
     <!-- Input Field Style -->
     <style name="Widget.ExpenseAppJava.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxBackgroundColor">@color/bg_input</item>
-        <item name="boxStrokeColor">@color/border_input</item>
+        <item name="boxBackgroundColor">@color/bg_input_light</item>
+        <item name="boxStrokeColor">@color/border_input_light</item>
         <item name="boxStrokeWidth">1dp</item>
         <item name="boxStrokeWidthFocused">1dp</item>
         <item name="hintTextColor">@color/text_muted</item>
@@ -107,12 +113,13 @@
         <item name="placeholderTextColor">@color/text_muted</item>
     </style>
 
-    <!-- Kiểu chung cho MỌI ô nhập chữ trong app: nền tối bo góc 16dp, viền mảnh 1dp, chữ gợi ý
-         màu xám. Ô nhập trên màn hình dùng style này; ô nhập dựng bằng code áp đúng các tài
-         nguyên mà style trỏ tới (UiUtils.styleDialogEditText) nên không màn hình nào lệch kiểu. -->
+    <!-- Kiểu chung cho MỌI ô nhập chữ trong app: nền TRẮNG bo góc 16dp, viền xám nhạt 1dp, chữ
+         sẫm, chữ gợi ý màu xám. Ô nhập trên màn hình dùng style này; ô nhập dựng bằng code áp
+         đúng các tài nguyên mà style trỏ tới (UiUtils.styleDialogEditText) nên không màn hình
+         nào lệch kiểu, và khi quay màn hình thì ô nhập nổi rõ trên nền tối. -->
     <style name="Widget.ExpenseAppJava.EditText" parent="">
-        <item name="android:background">@drawable/bg_input</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:background">@drawable/bg_input_light</item>
+        <item name="android:textColor">@color/text_on_light</item>
         <item name="android:textColorHint">@color/text_muted</item>
         <item name="android:textSize">@dimen/input_text_size</item>
         <item name="android:minHeight">@dimen/input_min_height</item>
@@ -120,5 +127,30 @@
         <item name="android:paddingEnd">@dimen/input_padding_horizontal</item>
         <item name="android:paddingTop">@dimen/input_padding_vertical</item>
         <item name="android:paddingBottom">@dimen/input_padding_vertical</item>
+    </style>
+
+    <!-- Ô chọn (Spinner) dùng chung: nền trắng, cùng lề và chiều cao với ô nhập chữ; danh sách
+         xổ xuống cũng nền trắng nên chữ sẫm đọc được. Spinner nào không gọi
+         UiUtils.styleDialogSpinner thì vẫn lấy đúng kiểu này từ theme. -->
+    <style name="Widget.ExpenseAppJava.Spinner" parent="">
+        <!-- Spinner đọc clickable/focusable/gravity từ style này (không còn thừa hưởng từ
+             Widget.Spinner của hệ thống): thiếu clickable thì bấm vào ô chọn không mở danh sách. -->
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:spinnerMode">dropdown</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:background">@drawable/bg_input_light</item>
+        <item name="android:popupBackground">@drawable/bg_input_light</item>
+        <item name="android:minHeight">@dimen/input_min_height</item>
+        <item name="android:paddingStart">@dimen/input_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/input_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/input_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/input_padding_vertical</item>
+    </style>
+
+    <!-- Chữ trong ô chọn: sẫm trên nền trắng, cùng cỡ chữ với ô nhập chữ. -->
+    <style name="Widget.ExpenseAppJava.SpinnerItem" parent="">
+        <item name="android:textColor">@color/text_on_light</item>
+        <item name="android:textSize">@dimen/input_text_size</item>
     </style>
 </resources>

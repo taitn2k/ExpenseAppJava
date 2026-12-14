@@ -172,8 +172,8 @@ public final class UiUtils {
      * {@code Widget.ExpenseAppJava.EditText} trong XML dùng, nên hộp thoại và màn hình không lệch kiểu.
      */
     public static void styleDialogEditText(Context context, EditText editText) {
-        editText.setBackgroundResource(R.drawable.bg_input);
-        editText.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_primary));
+        editText.setBackgroundResource(R.drawable.bg_input_light);
+        editText.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_on_light));
         editText.setHintTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.text_muted));
         editText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                 context.getResources().getDimension(R.dimen.input_text_size));
@@ -203,7 +203,9 @@ public final class UiUtils {
     }
 
     public static void styleDialogSpinner(Context context, android.widget.Spinner spinner) {
-        spinner.setBackgroundResource(R.drawable.bg_input);
+        spinner.setBackgroundResource(R.drawable.bg_input_light);
+        spinner.setPopupBackgroundDrawable(
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.bg_input_light));
         int padH = (int) (16 * context.getResources().getDisplayMetrics().density);
         int padV = (int) (12 * context.getResources().getDisplayMetrics().density);
         spinner.setPadding(padH, padV, padH, padV);
